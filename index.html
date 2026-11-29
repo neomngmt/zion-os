@@ -10993,6 +10993,10 @@ const shootText = (list, withNotes) => {
 };
 const SHOOT_CSS = `
 .sh-place{ display:inline-flex; align-items:center; gap:4px; margin-bottom:4px; padding:2px 9px; border-radius:999px; font-size:11.5px; font-weight:600; color:#c9ffdc; background:rgba(57,230,115,.1); border:1px solid rgba(57,230,115,.25); }
+.ig-sess{ display:inline-flex; align-items:center; gap:6px; padding:3px 10px; border-radius:999px; font-size:11.5px; font-weight:600; border:1px solid rgba(255,255,255,.12); color:#8fa39a; }
+.ig-sess i{ width:7px; height:7px; border-radius:50%; background:currentColor; box-shadow:0 0 8px currentColor; }
+.ig-sess.on{ color:#39e673; border-color:rgba(57,230,115,.35); }
+.ig-sess.expired{ color:#f2c76b; border-color:rgba(242,199,107,.35); }
 .sh-lang{ display:inline-flex; padding:3px; border-radius:999px; border:1px solid rgba(57,230,115,.28); background:rgba(255,255,255,.02); }
 .sh-lang button{ display:inline-flex; align-items:center; justify-content:center; min-width:38px; padding:4px 10px; border-radius:999px; font:700 11px 'JetBrains Mono',monospace; letter-spacing:1px; color:#8fa39a; background:transparent; border:0; cursor:pointer; transition:all .2s; }
 .sh-lang button.on{ color:#03110a; background:#39e673; box-shadow:0 0 14px rgba(57,230,115,.4); }
@@ -11012,6 +11016,124 @@ const SHOOT_CSS = `
 .sh-needs{ font-size:12px; color:#ffcf8a; margin-top:4px; }
 .sh-tnote{ font-size:12px; color:#8fa39a; margin-top:4px; font-style:normal; }
 `;
+function IgSessionCard() {
+  const [st, setSt] = useState(null);
+  const [open, setOpen] = useState(false);
+  const [val, setVal] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  const load = () => hubFn({
+    action: "ig-session-status"
+  }).then(setSt).catch(() => {});
+  useEffect(() => {
+    load();
+  }, []);
+  const save = async () => {
+    setBusy(true);
+    setErr("");
+    try {
+      setSt(await hubFn({
+        action: "ig-session-set",
+        cookie: val
+      }));
+      setVal("");
+      setOpen(false);
+    } catch (e) {
+      setErr(e.message);
+    }
+    setBusy(false);
+  };
+  const clear = async () => {
+    if (!window.confirm("Remove the burner account session from Zion?")) return;
+    try {
+      setSt(await hubFn({
+        action: "ig-session-clear"
+      }));
+    } catch (e) {
+      setErr(e.message);
+    }
+  };
+  const state = !st ? "…" : !st.set ? "off" : st.expired ? "expired" : "on";
+  return React.createElement("div", {
+    className: "hb-card",
+    style: {
+      marginBottom: 14
+    }
+  }, React.createElement("div", {
+    style: {
+      display: "flex",
+      alignItems: "center",
+      gap: 10,
+      flexWrap: "wrap"
+    }
+  }, React.createElement("b", {
+    style: {
+      fontSize: 14
+    }
+  }, "Hidden reels"), React.createElement("span", {
+    className: `ig-sess ${state}`
+  }, React.createElement("i", null), state === "on" ? "Burner account connected" : state === "expired" ? "Session expired, paste a new one" : state === "off" ? "Not connected" : "Checking"), React.createElement("span", {
+    className: "hb-note",
+    style: {
+      flex: 1,
+      minWidth: 200
+    }
+  }, "Reels Instagram hides without a login are read through a separate burner account, never the models' accounts."), st?.set && React.createElement("button", {
+    className: "hb-btn ghost sm",
+    onClick: clear
+  }, "Remove"), React.createElement("button", {
+    className: "hb-btn sm",
+    onClick: () => setOpen(v => !v)
+  }, st?.set && !st.expired ? "Replace" : "Connect")), st?.set && st.last_used && React.createElement("div", {
+    className: "hb-note",
+    style: {
+      marginTop: 6
+    }
+  }, "Last used ", new Date(st.last_used).toLocaleString("en-GB", {
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit"
+  }), ", read ", st.last_read ?? 0, " hidden reel", st.last_read === 1 ? "" : "s", ".", st.error ? ` ${st.error}.` : ""), open && React.createElement("div", {
+    style: {
+      marginTop: 12,
+      display: "grid",
+      gap: 8
+    }
+  }, React.createElement("ol", {
+    className: "hb-note",
+    style: {
+      margin: 0,
+      paddingLeft: 18,
+      lineHeight: 1.6
+    }
+  }, React.createElement("li", null, "On a computer, log in to Instagram in Chrome with the ", React.createElement("b", null, "burner account"), " (not a model account)."), React.createElement("li", null, "Press Cmd+Option+I, open ", React.createElement("b", null, "Application"), ", then ", React.createElement("b", null, "Cookies"), ", then ", React.createElement("b", null, "https://www.instagram.com"), "."), React.createElement("li", null, "Copy the value of ", React.createElement("b", null, "sessionid"), " and paste it below. Do not log out of that browser, it would end the session.")), React.createElement("div", {
+    style: {
+      display: "flex",
+      gap: 8,
+      flexWrap: "wrap"
+    }
+  }, React.createElement("input", {
+    type: "password",
+    value: val,
+    onChange: e => setVal(e.target.value),
+    placeholder: "sessionid value",
+    className: "hb-in",
+    style: {
+      flex: 1,
+      minWidth: 220
+    },
+    autoComplete: "off"
+  }), React.createElement("button", {
+    className: "hb-btn",
+    disabled: busy || val.trim().length < 20,
+    onClick: save
+  }, busy ? React.createElement(React.Fragment, null, React.createElement("span", {
+    className: "hb-spin"
+  }), "Saving") : "Save")), err && React.createElement("div", {
+    className: "hb-err"
+  }, err)));
+}
 function ShootItems({
   list,
   showNotes,
@@ -11271,7 +11393,7 @@ function ShootLists({
     style: {
       marginTop: 8
     }
-  }, "Sorting reads each reel (cover, caption, spoken words) and costs about 2 cents per reel.")), lists === null && React.createElement("div", {
+  }, "Sorting reads each reel (cover, caption, spoken words) and costs about 2 cents per reel.")), React.createElement(IgSessionCard, null), lists === null && React.createElement("div", {
     className: "hb-note"
   }, "Loading"), lists && !lists.length && React.createElement("div", {
     className: "hb-empty"
@@ -37434,7 +37556,7 @@ function App() {
 }
 ReactDOM.createRoot(document.getElementById("root")).render(React.createElement(App));
 </script>
-<script type="text/babel" id="zion-version">1cj7rss</script>
+<script type="text/babel" id="zion-version">16h0th1</script>
 <script>
 (function () {
   var last = 0;
