@@ -7984,7 +7984,6 @@ const MM_NETS = [
 ];
 const MM_SETUP = [
   { label: "OnlyFans link", ok: (m) => !!m.ofUrl },
-  { label: "Infloww ID", only: (m) => (m.agency || "CZ") === "US", ok: (m) => !!(m.inflowwCreatorIdFree || m.inflowwCreatorIdPaid) }, // US agency runs on Infloww, CZ on Famee
   { label: "Monthly goal", ok: (m) => m.monthlyGoal != null && m.monthlyGoal > 0 },
   { label: "Agency cut", ok: (m) => m.agencyCutPct != null },
   { label: "Drive folder", ok: (m) => !!m.driveUrl },
@@ -9135,20 +9134,9 @@ function ModelDetail({ model, onClose, onSave, onSetPin, onToggleAlwaysOnboard, 
             <div className="md-f">
               <label>OnlyFans link</label>
               <input className={`${inp} mono`} value={form.ofUrl || ""} onChange={(e) => set("ofUrl", e.target.value)} placeholder="https://onlyfans.com/..." />
-              <p>{(model.agency || "CZ") === "US" ? "US revenue comes from Infloww, through the IDs below." : "Revenue comes in from Famee by itself, nothing to connect here."}</p>
+              <p>{(model.agency || "CZ") === "US" ? "US revenue comes from Infloww: paste the API key from her chatting agency below." : "Revenue comes in from Famee by itself, nothing to connect here."}</p>
             </div>
-            {(model.agency || "CZ") === "US" && (
-              <div className="md-two">
-                <div className="md-f">
-                  <label>Infloww ID, free page</label>
-                  <input className={`${inp} mono`} value={form.inflowwCreatorIdFree || ""} onChange={(e) => set("inflowwCreatorIdFree", e.target.value)} placeholder="creator id" />
-                </div>
-                <div className="md-f">
-                  <label>Infloww ID, paid page</label>
-                  <input className={`${inp} mono`} value={form.inflowwCreatorIdPaid || ""} onChange={(e) => set("inflowwCreatorIdPaid", e.target.value)} placeholder="creator id" />
-                </div>
-              </div>
-            )}
+            {(model.agency || "CZ") === "US" && <InflowwKeyField model={model} onLinked={(id) => set("inflowwCreatorIdPaid", id)} />}
           </section>
 
           <section className="md-sec" style={{ "--i": 3 }}>
@@ -19931,6 +19919,64 @@ const CUSTOM_STATUS = {
 };
 
 // small green confirmation at the bottom of the screen
+// Model Manager: her own Infloww API key (from the agency that chats her). The key is checked and stored
+// server side by infloww-key and never comes back to the browser; Zion links her creator id by itself.
+async function inflowwKeyFn(body) {
+  let token = "";
+  try { token = (JSON.parse(localStorage.getItem("agencyos_session") || "{}")).token || ""; } catch (e) {}
+  const r = await fetch(`${SUPABASE_URL}/functions/v1/infloww-key`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}`, "x-zion-token": token },
+    body: JSON.stringify(body),
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || `HTTP ${r.status}`);
+  return j;
+}
+function InflowwKeyField({ model, onLinked }) {
+  const [st, setSt] = useState(null);
+  const [key, setKey] = useState("");
+  const [busy, setBusy] = useState("");
+  const [err, setErr] = useState("");
+  const load = useCallback(async () => {
+    try { const j = await inflowwKeyFn({ action: "status" }); setSt(j.keys?.[model.name] || false); } catch (e) { setSt(false); }
+  }, [model.name]);
+  useEffect(() => { load(); }, [load]);
+  const save = async () => {
+    setBusy("save"); setErr("");
+    try {
+      const j = await inflowwKeyFn({ action: "set", model: model.name, key: key.trim() });
+      setKey(""); if (onLinked && j.creator_id) onLinked(j.creator_id);
+      zionToast(`Infloww connected: @${j.creator}. Numbers are syncing now.`);
+      await load();
+    } catch (e) { setErr(e.message); }
+    setBusy("");
+  };
+  const remove = async () => {
+    if (!window.confirm(`Disconnect Infloww for ${model.name}? Her numbers stop updating until a new key is added.`)) return;
+    setBusy("clear"); setErr("");
+    try { await inflowwKeyFn({ action: "clear", model: model.name }); await load(); } catch (e) { setErr(e.message); }
+    setBusy("");
+  };
+  return (
+    <div className="md-f">
+      <label>Infloww API key</label>
+      {st ? (
+        <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", padding: "10px 12px", borderRadius: 12, border: "1px solid rgba(57,230,115,.35)", background: "rgba(57,230,115,.07)" }}>
+          <span style={{ color: "#39e673", fontWeight: 600, fontSize: 13 }}>✓ Connected{st.creator ? ` · @${st.creator}` : ""}</span>
+          {st.saved_at && <span style={{ color: "#62726a", fontSize: 11 }}>since {new Date(st.saved_at).toLocaleDateString()}</span>}
+          <button type="button" onClick={remove} disabled={!!busy} style={{ marginLeft: "auto", fontSize: 11, color: "#a3b1aa", background: "transparent", border: "1px solid rgba(255,255,255,.12)", borderRadius: 8, padding: "4px 10px", cursor: "pointer" }}>{busy === "clear" ? "Removing..." : "Disconnect"}</button>
+        </div>
+      ) : (
+        <div style={{ display: "flex", gap: 8 }}>
+          <input type="password" autoComplete="off" spellCheck={false} className="mono" value={key} onChange={(e) => setKey(e.target.value)} placeholder="st_ifw_..." style={{ flex: 1, minWidth: 0, fontSize: 16, padding: "10px 12px", borderRadius: 12, background: "#0b100d", color: "#d9e2dd", border: "1px solid rgba(255,255,255,.12)" }} />
+          <button type="button" onClick={save} disabled={!key.trim() || !!busy} style={{ padding: "0 14px", borderRadius: 12, fontWeight: 600, fontSize: 13, color: "#06110b", background: key.trim() ? "#39e673" : "rgba(57,230,115,.35)", border: "none", cursor: key.trim() ? "pointer" : "default" }}>{busy === "save" ? "Checking..." : "Connect"}</button>
+        </div>
+      )}
+      {err ? <p style={{ color: "#ff8a7a" }}>{err}</p> : st === false ? <p>The key from her chatting agency in Infloww. Zion checks it, finds her profile and starts pulling her sales.</p> : null}
+    </div>
+  );
+}
 function zionToast(text) {
   try {
     const el = document.createElement("div"); el.className = "z-toast"; el.textContent = text;
