@@ -17778,9 +17778,10 @@ function WhatsNewPage() {
                 {tiles.map(([st, Ic]) => (
                   <a key={st.label} href={st.source_url} target="_blank" rel="noopener noreferrer" className="rounded-3xl p-5 flex flex-col hover-lift"
                     style={{ textDecoration: "none", background: "rgba(255,255,255,0.035)", border: "1px solid rgba(255,255,255,0.08)" }}>
-                    <div className="flex items-center justify-between mb-3">
-                      <div className="rounded-xl flex items-center justify-center" style={{ width: 32, height: 32, background: "rgba(57,230,115,0.12)" }}><Ic size={15} color="#39e673" /></div>
-                      <span className="fs-9 font-mono c-faint">{st.period || ""}</span>
+                    <div className="flex items-center justify-between gap-2 mb-3">
+                      <div className="rounded-xl flex items-center justify-center" style={{ width: 32, height: 32, flexShrink: 0, background: "rgba(57,230,115,0.12)" }}><Ic size={15} color="#39e673" /></div>
+                      {/* short label only ("FY2025"), the long "(year ended ...)" pushed into the icon on phones */}
+                      <span className="fs-9 font-mono c-faint text-right" title={st.period || ""} style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{String(st.period || "").replace(/\s*\(.*?\)\s*/g, " ").trim()}</span>
                     </div>
                     <div className="fs-11 c-muted">{st.label}</div>
                     <div className="text-3xl font-extrabold c-text leading-tight mt-0.5">{st.value}</div>

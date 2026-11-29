@@ -30608,20 +30608,28 @@ function WhatsNewPage() {
         border: "1px solid rgba(255,255,255,0.08)"
       }
     }, React.createElement("div", {
-      className: "flex items-center justify-between mb-3"
+      className: "flex items-center justify-between gap-2 mb-3"
     }, React.createElement("div", {
       className: "rounded-xl flex items-center justify-center",
       style: {
         width: 32,
         height: 32,
+        flexShrink: 0,
         background: "rgba(57,230,115,0.12)"
       }
     }, React.createElement(Ic, {
       size: 15,
       color: "#39e673"
     })), React.createElement("span", {
-      className: "fs-9 font-mono c-faint"
-    }, st.period || "")), React.createElement("div", {
+      className: "fs-9 font-mono c-faint text-right",
+      title: st.period || "",
+      style: {
+        minWidth: 0,
+        overflow: "hidden",
+        textOverflow: "ellipsis",
+        whiteSpace: "nowrap"
+      }
+    }, String(st.period || "").replace(/\s*\(.*?\)\s*/g, " ").trim())), React.createElement("div", {
       className: "fs-11 c-muted"
     }, st.label), React.createElement("div", {
       className: "text-3xl font-extrabold c-text leading-tight mt-0.5"
@@ -37726,7 +37734,7 @@ function App() {
 }
 ReactDOM.createRoot(document.getElementById("root")).render(React.createElement(App));
 </script>
-<script type="text/babel" id="zion-version">1yg3qok</script>
+<script type="text/babel" id="zion-version">1r2e1vh</script>
 <script>
 (function () {
   var last = 0;
