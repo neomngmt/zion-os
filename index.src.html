@@ -6023,13 +6023,14 @@ const shootText = (list, withNotes) => {
     if (g.name) parts.push("", g.name.toUpperCase());
     for (const i of g.items) {
       n += 1;
-      const extra = [withNotes && i.note ? `(${i.note})` : "", i.what || ""].filter(Boolean).join(" ");
+      const extra = [withNotes && i.note ? `(${i.note})` : "", i.place ? `📍 ${i.place}:` : "", i.what || ""].filter(Boolean).join(" ");
       parts.push(`${n}. ${i.url}${extra ? "\n" + extra : ""}`);
     }
   }
   return parts.join("\n");
 };
 const SHOOT_CSS = `
+.sh-place{ display:inline-flex; align-items:center; gap:4px; margin-bottom:4px; padding:2px 9px; border-radius:999px; font-size:11.5px; font-weight:600; color:#c9ffdc; background:rgba(57,230,115,.1); border:1px solid rgba(57,230,115,.25); }
 .sh-lang{ display:inline-flex; padding:3px; border-radius:999px; border:1px solid rgba(57,230,115,.28); background:rgba(255,255,255,.02); }
 .sh-lang button{ display:inline-flex; align-items:center; justify-content:center; min-width:38px; padding:4px 10px; border-radius:999px; font:700 11px 'JetBrains Mono',monospace; letter-spacing:1px; color:#8fa39a; background:transparent; border:0; cursor:pointer; transition:all .2s; }
 .sh-lang button.on{ color:#03110a; background:#39e673; box-shadow:0 0 14px rgba(57,230,115,.4); }
@@ -6063,6 +6064,7 @@ function ShootItems({ list, showNotes, onToggle }) {
               <div key={it.shortcode} className="hb-item" style={{ "--i": Math.min(n, 20), gridTemplateColumns: "74px 1fr", opacity: it.done ? 0.55 : undefined }}>
                 <a href={it.url} target="_blank" rel="noopener noreferrer" className="t" style={{ backgroundImage: it.thumb_url ? `url(${it.thumb_url})` : "none" }}><span className="n" style={it.done ? { background: "#39e673", color: "#03110a" } : undefined}>{it.done ? "✓" : n}</span></a>
                 <div style={{ minWidth: 0 }}>
+                  {it.place ? <div className="sh-place">📍 {it.place}</div> : null}
                   {it.what ? <div style={{ fontSize: 14, lineHeight: 1.5, color: "#e6ece9" }}>{it.what}</div> : null}
                   {it.needs ? <div className="sh-needs">{t.need}: {it.needs}</div> : null}
                   {showNotes && it.note ? <div className="sh-tnote">{t.note}: {it.note}</div> : null}
