@@ -327,14 +327,7 @@
       <button class="arch-btn" onclick="pickOne(this)">Rodilá</button>
     </div>
   </div>
-  <div class="grid2">
-    <div class="field"><label class="field-label" id="lbl-eyes">Barva očí</label><input type="text" id="s1-eyes" placeholder="Např. modré, hnědé..."></div>
-    <div class="field"><label class="field-label" id="lbl-loc">Odkud jsi</label><input type="text" id="s1-loc" placeholder="Město, země"></div>
-  </div>
-  <div class="grid2">
-    <div class="field"><label class="field-label" id="lbl-tattoos">Tetování (počet)</label><input type="text" id="s1-tattoos" placeholder="Např. 3, žádné..."></div>
-    <div class="field"><label class="field-label" id="lbl-pet">Domácí zvíře?</label><input type="text" id="s1-pet" placeholder="Např. pes, kočka, ne..."></div>
-  </div>
+  <div class="field"><label class="field-label" id="lbl-eyes">Barva očí</label><input type="text" id="s1-eyes" placeholder="Např. modré, hnědé..."></div>
   <div class="field"><label class="field-label" id="lbl-rel">Jsi svobodná / relationship status?</label>
     <div class="arch-grid" id="s1-rel" style="grid-template-columns:1fr 1fr 1fr">
       <button class="arch-btn" id="btn-single" onclick="toggleArch(this)">Svobodná</button>
@@ -342,16 +335,7 @@
       <button class="arch-btn" id="btn-comp" onclick="toggleArch(this)">Complicated</button>
     </div>
   </div>
-  <div class="field"><label class="field-label" id="lbl-hobbies">Koníčky a záliby</label><textarea id="s1-hobbies" placeholder="Např. fitness, plavání, wellness, cestování..."></textarea></div>
   <div class="field"><label class="field-label" id="lbl-story">Tvůj příběh (2-3 věty)</label><textarea id="s1-story" placeholder="Proč jsi začala, co tě k tomu dovedlo, co tě dělá autentickou..."></textarea></div>
-  <div class="field">
-    <label class="field-label" id="lbl-personality">Jak bys popsala svou osobnost? (2-4 věci)</label>
-    <div class="bullet-list" id="s1-traits">
-      <div class="bullet-row"><div class="bullet-dot"></div><input type="text" placeholder="Např. odvážná, přímá, nedělám si starosti..."></div>
-      <div class="bullet-row"><div class="bullet-dot"></div><input type="text" placeholder="Další vlastnost..."></div>
-    </div>
-    <button class="add-field-btn" onclick="addBullet('s1-traits')">+ přidat</button>
-  </div>
   <div class="field"><label class="field-label" id="lbl-diff">Čím se odlišuješ od ostatních holek na OF?</label><textarea id="s1-diff" placeholder="Co ti ostatní nemají nebo co děláš jinak..."></textarea></div>
 </div>
 
@@ -375,7 +359,6 @@
     <button class="arch-btn" onclick="toggleArch(this)">Jiná...</button>
   </div>
   <div class="field"><label class="field-label" id="lbl-arch-custom">Upřesnění nebo vlastní popis</label><input type="text" id="s2-custom" placeholder="Vlastní kombinace nebo popis..."></div>
-  <div class="field"><label class="field-label" id="lbl-vibe">Jak bys popsala svoji energii a vibe? (vlastními slovy)</label><textarea id="s2-vibe" placeholder="Např. jsem ta co říká co si myslí, baví mě být sexy ale bez přetvářky, mám ráda chaos..."></textarea></div>
 </div>
 
 <!-- 3. TOV & OBSAH -->
@@ -410,8 +393,6 @@
   <div class="sec-note" id="lbl-sec3b-note">Víme, že je to osobní, ale pro udržení whale fanoušků (lidí, kteří hodně utrácejí) jsou tyto detaily klíčové. Pomáhají nám vytvořit opravdu autentické a osobní spojení s fanoušky.</div>
 
   <div class="field"><label class="field-label" id="lbl-fav-color">Oblíbená barva</label><input type="text" id="s3b-color" placeholder="Např. černá, modrá..."></div>
-  <div class="field"><label class="field-label" id="lbl-fav-food">Oblíbené jídlo</label><input type="text" id="s3b-food" placeholder="Např. sushi, pizza, svíčková..."></div>
-  <div class="field"><label class="field-label" id="lbl-fav-movie">Oblíbený film / seriál</label><input type="text" id="s3b-movie" placeholder="Např. Squid Game, Interstellar..."></div>
   <div class="field"><label class="field-label" id="lbl-fav-music">Hudba kterou posloucháš</label><input type="text" id="s3b-music" placeholder="Např. pop, hip-hop, R&B, konkrétní umělci..."></div>
 
   <div class="field">
@@ -479,14 +460,6 @@
   <div class="sec-title" id="lbl-sec5-title">Tvoje hranice</div>
   <div class="sec-note" id="lbl-sec5-note">Co nechceš aby se o tobě říkalo nebo s čím nechceš být spojována.</div>
   <div class="field">
-    <label class="field-label" id="lbl-tabu">Témata o kterých nechceš mluvit veřejně</label>
-    <div class="bullet-list" id="s5-top">
-      <div class="bullet-row"><div class="bullet-dot"></div><input type="text" placeholder="Např. politika, rodina, ex..."></div>
-      <div class="bullet-row"><div class="bullet-dot"></div><input type="text" placeholder="Další téma..."></div>
-    </div>
-    <button class="add-field-btn" onclick="addBullet('s5-top')">+ přidat</button>
-  </div>
-  <div class="field">
     <label class="field-label" id="lbl-collab">Typy kolaborací a SFS které nechceš</label>
     <div class="bullet-list" id="s5-col">
       <div class="bullet-row"><div class="bullet-dot"></div><input type="text" placeholder="Např. profily se špatnou reputací..."></div>
@@ -506,15 +479,6 @@
       <button class="arch-btn" id="btn-ft-full" onclick="toggleArch(this)">OF fulltime</button>
       <button class="arch-btn" id="btn-ft-work" onclick="toggleArch(this)">OF + práce / škola</button>
       <button class="arch-btn" id="btn-ft-side" onclick="toggleArch(this)">OF je vedlejší</button>
-    </div>
-  </div>
-  <div class="field">
-    <label class="field-label" id="lbl-hours">Kolik hodin denně můžeš věnovat tvorbě obsahu?</label>
-    <div class="arch-grid" style="grid-template-columns:1fr 1fr 1fr 1fr">
-      <button class="arch-btn" onclick="toggleArch(this)">1-2h</button>
-      <button class="arch-btn" onclick="toggleArch(this)">2-4h</button>
-      <button class="arch-btn" onclick="toggleArch(this)">4-6h</button>
-      <button class="arch-btn" onclick="toggleArch(this)">6h+</button>
     </div>
   </div>
   <div class="field"><label class="field-label" id="lbl-love">Co tě na tvé práci baví nejvíc?</label><textarea id="s6-love" placeholder="Co ti dělá radost, co tě nabíjí energií..."></textarea></div>
@@ -1335,9 +1299,6 @@ async function submitToAgency(){
 **Datum narození:** ${d.date}
 **Výška:** ${d.s1.vyska}
 **Barva očí:** ${d.s1.oci}
-**Odkud:** ${d.s1.lokace}
-**Tetování:** ${d.s1.tetovani}
-**Domácí zvíře:** ${d.s1.mazlicek}
 **Vztah:** ${d.s1.vztah}
 **Veřejné datum narození:** ${d.s1.stageBd}
 **Veřejný věk:** ${d.s1.stageAge}
@@ -1345,21 +1306,15 @@ async function submitToAgency(){
 **Přezdívky:** ${d.s1.stageNick}
 **Angličtina:** ${d.s1.english}
 ---
-**KONÍČKY & ZÁLIBY**
-${d.s1.hobby}
----
 **KOMUNIKACE**
-**Styl:** ${[d.s3.tov, d.s1.osobnost.filter(Boolean).join(', ')].filter(Boolean).join(', ')}
+**Styl:** ${d.s3.tov}
 **Slova, která často používá:** ${d.s3.slova.join(', ')}
 **Oslovení fanoušků:** ${d.s3.osloveni.join(', ')}
 **Přezdívka:** ${d.s3b.nickname}
 **Oblíbený emoji:** ${d.s3b.emoji}
-**Tabu témata:** ${d.s5.temata.join(', ')}
 ---
 **OSOBNÍ INFO**
 **Oblíbená barva:** ${d.s3b.color}
-**Oblíbené jídlo:** ${d.s3b.food}
-**Oblíbený film/seriál:** ${d.s3b.movie}
 **Hudba:** ${d.s3b.music}
 **Mazlíčci:** ${d.s3b.pets}
 **Míry:** ${[d.s3b.weight, d.s3b.bra, d.s3b.waist && 'pas '+d.s3b.waist, d.s3b.hips && 'boky '+d.s3b.hips, d.s3b.shoe && 'boty '+d.s3b.shoe, d.s3b.dress && 'vel. '+d.s3b.dress].filter(Boolean).join(' | ')}
@@ -1385,9 +1340,6 @@ ${d.s7.poznamky ? '⚠️ **POZNÁMKA**\n' + d.s7.poznamky : ''}` : `**CHATTER S
 **Date of birth:** ${d.date}
 **Height:** ${d.s1.vyska}
 **Eye color:** ${d.s1.oci}
-**From:** ${d.s1.lokace}
-**Tattoos:** ${d.s1.tetovani}
-**Pet:** ${d.s1.mazlicek}
 **Relationship:** ${d.s1.vztah}
 **Public birthday:** ${d.s1.stageBd}
 **Public age:** ${d.s1.stageAge}
@@ -1395,21 +1347,15 @@ ${d.s7.poznamky ? '⚠️ **POZNÁMKA**\n' + d.s7.poznamky : ''}` : `**CHATTER S
 **Nicknames:** ${d.s1.stageNick}
 **English level:** ${d.s1.english}
 ---
-**HOBBIES & INTERESTS**
-${d.s1.hobby}
----
 **COMMUNICATION**
-**Style:** ${[d.s3.tov, d.s1.osobnost.filter(Boolean).join(', ')].filter(Boolean).join(', ')}
+**Style:** ${d.s3.tov}
 **Words she often uses:** ${d.s3.slova.join(', ')}
 **How she addresses fans:** ${d.s3.osloveni.join(', ')}
 **Nickname:** ${d.s3b.nickname}
 **Favorite emoji:** ${d.s3b.emoji}
-**Taboo topics:** ${d.s5.temata.join(', ')}
 ---
 **PERSONAL INFO**
 **Favorite color:** ${d.s3b.color}
-**Favorite food:** ${d.s3b.food}
-**Favorite movie/show:** ${d.s3b.movie}
 **Music:** ${d.s3b.music}
 **Pets:** ${d.s3b.pets}
 **Measurements:** ${[d.s3b.weight, d.s3b.bra, d.s3b.waist && 'waist '+d.s3b.waist, d.s3b.hips && 'hips '+d.s3b.hips, d.s3b.shoe && 'shoe '+d.s3b.shoe, d.s3b.dress && 'dress '+d.s3b.dress].filter(Boolean).join(' | ')}
@@ -1439,13 +1385,8 @@ Jméno: ${d.model}
 Datum narození: ${d.date}
 Výška: ${d.s1.vyska}
 Barva očí: ${d.s1.oci}
-Odkud: ${d.s1.lokace}
-Tetování: ${d.s1.tetovani}
-Domácí zvíře: ${d.s1.mazlicek}
 Vztah: ${d.s1.vztah}
-Koníčky a záliby: ${d.s1.hobby}
 Příběh: ${d.s1.pribeh}
-Osobnost: ${d.s1.osobnost.join(', ')}
 Čím se odlišuje: ${d.s1.odliseni}
 Veřejné datum narození: ${d.s1.stageBd}
 Veřejný věk: ${d.s1.stageAge}
@@ -1456,7 +1397,6 @@ Angličtina: ${d.s1.english}
 --- 02 TVUJ VIBE ---
 Archetyp: ${d.s2.archetypy.join(', ')}
 Vlastní popis archetypu: ${d.s2.vlastni}
-Vibe vlastními slovy: ${d.s2.vibe}
 
 --- 03 KOMUNIKACE ---
 Styl komunikace: ${d.s3.tov}
@@ -1465,8 +1405,6 @@ Vlastní výrazy: ${d.s3.slova.join(', ')}
 
 --- 04 OSOBNI INFO ---
 Oblíbená barva: ${d.s3b.color}
-Oblíbené jídlo: ${d.s3b.food}
-Oblíbený film/seriál: ${d.s3b.movie}
 Hudba: ${d.s3b.music}
 Oblíbená přezdívka: ${d.s3b.nickname}
 Oblíbený emoji: ${d.s3b.emoji}
@@ -1486,7 +1424,6 @@ Inspirační profily: ${d.s4.reference.join(', ')}
 Co nechce točit: ${d.s4.never}
 
 --- 06 HRANICE ---
-Tabu témata: ${d.s5.temata.join(', ')}
 Nechce kolaborovat s: ${d.s5.kolaborace.join(', ')}
 
 --- 07 CAS & DOSTUPNOST ---
@@ -1513,13 +1450,8 @@ Name: ${d.model}
 Date of birth: ${d.date}
 Height: ${d.s1.vyska}
 Eye color: ${d.s1.oci}
-From: ${d.s1.lokace}
-Tattoos: ${d.s1.tetovani}
-Pet: ${d.s1.mazlicek}
 Relationship status: ${d.s1.vztah}
-Hobbies & interests: ${d.s1.hobby}
 Story: ${d.s1.pribeh}
-Personality: ${d.s1.osobnost.join(', ')}
 What makes her different: ${d.s1.odliseni}
 Public birthday: ${d.s1.stageBd}
 Public age: ${d.s1.stageAge}
@@ -1530,7 +1462,6 @@ English level: ${d.s1.english}
 --- 02 VIBE ---
 Archetype: ${d.s2.archetypy.join(', ')}
 Custom description: ${d.s2.vlastni}
-Vibe in her own words: ${d.s2.vibe}
 
 --- 03 COMMUNICATION ---
 Communication style: ${d.s3.tov}
@@ -1539,8 +1470,6 @@ Own expressions: ${d.s3.slova.join(', ')}
 
 --- 04 PERSONAL INFO ---
 Favorite color: ${d.s3b.color}
-Favorite food: ${d.s3b.food}
-Favorite movie/show: ${d.s3b.movie}
 Music: ${d.s3b.music}
 Favorite nickname: ${d.s3b.nickname}
 Favorite emoji: ${d.s3b.emoji}
@@ -1560,7 +1489,6 @@ Inspirational profiles: ${d.s4.reference.join(', ')}
 Won't film: ${d.s4.never}
 
 --- 06 BOUNDARIES ---
-Taboo topics: ${d.s5.temata.join(', ')}
 Won't collab with: ${d.s5.kolaborace.join(', ')}
 
 --- 07 TIME & AVAILABILITY ---
@@ -1897,14 +1825,11 @@ function exportFullPDF(){
   lbl(P.pubAge);val(d.s1.stageAge);
   lbl(P.nat);val(d.s1.nationality);
   lbl(P.eng);val(d.s1.english);
-  lbl(P.from);val(d.s1.lokace);
   lbl(P.story);val(d.s1.pribeh);
-  lbl(P.pers);buls(d.s1.osobnost);
   lbl(P.diff);val(d.s1.odliseni);
   sp();
   title(P.h2);
   lbl(P.types);val(d.s2.archetypy.join(', ')||d.s2.vlastni||'-');
-  lbl(P.vibeOwn);val(d.s2.vibe);
   sp();
   title(P.h3);
   lbl(P.style);val(d.s3.tov);
@@ -1915,7 +1840,6 @@ function exportFullPDF(){
   lbl(P.neverShoot);val(d.s4.never);
   sp();
   title(P.h5);
-  lbl(P.taboo);buls(d.s5.temata);
   lbl(P.noCollab);buls(d.s5.kolaborace);
   sp();
   title(P.h6);
