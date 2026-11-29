@@ -3503,6 +3503,7 @@ function PlatformOverviewDashboard({
     if (tiltRef.current) tiltRectRef.current = tiltRef.current.getBoundingClientRect();
   };
   const handleTiltMove = (e) => {
+    if (!canTilt()) return; // phones and tablets: no tilt at all, a tap fires mouse events too
     const el = tiltRef.current;
     const rect = tiltRectRef.current;
     if (!el || !rect) return;
@@ -4026,6 +4027,7 @@ function IGOverviewDashboard({ models, inflowwDailyStats, igGraphStats, igGraphM
     if (tiltRef.current) tiltRectRef.current = tiltRef.current.getBoundingClientRect();
   };
   const handleTiltMove = (e) => {
+    if (!canTilt()) return; // phones and tablets: no tilt at all, a tap fires mouse events too
     const el = tiltRef.current;
     const rect = tiltRectRef.current;
     if (!el || !rect) return;
@@ -12122,6 +12124,7 @@ function Dashboard({ cards, models, stats, reels, onNavigate, inflowwDailyStats,
     if (tiltRef.current) tiltRectRef.current = tiltRef.current.getBoundingClientRect();
   };
   const handleTiltMove = (e) => {
+    if (!canTilt()) return; // phones and tablets: no tilt at all, a tap fires mouse events too
     const el = tiltRef.current;
     const rect = tiltRectRef.current;
     if (!el || !rect) return;
@@ -14252,6 +14255,7 @@ function LandingPage({ onSignIn }) {
     const tiltCards = Array.from(root.querySelectorAll(".tilt-card"));
     const tiltHandlers = tiltCards.map((card) => {
       const move = (e) => {
+        if (!canTilt()) return;
         const r = card.getBoundingClientRect();
         const x = e.clientX - r.left, y = e.clientY - r.top;
         const rx = ((y / r.height) - 0.5) * -6;
@@ -19976,6 +19980,10 @@ function InflowwKeyField({ model, onLinked }) {
       {err ? <p style={{ color: "#ff8a7a" }}>{err}</p> : st === false ? <p>The key from her chatting agency in Infloww. Zion checks it, finds her profile and starts pulling her sales.</p> : null}
     </div>
   );
+}
+// Tilt effects only for a real mouse. On a phone a tap also fires mousemove, which left the dashboard tilted.
+function canTilt() {
+  try { return window.matchMedia("(hover: hover) and (pointer: fine)").matches; } catch (e) { return false; }
 }
 function zionToast(text) {
   try {

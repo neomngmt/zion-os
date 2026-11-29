@@ -4912,6 +4912,7 @@ function PlatformOverviewDashboard({
     if (tiltRef.current) tiltRectRef.current = tiltRef.current.getBoundingClientRect();
   };
   const handleTiltMove = e => {
+    if (!canTilt()) return;
     const el = tiltRef.current;
     const rect = tiltRectRef.current;
     if (!el || !rect) return;
@@ -5678,6 +5679,7 @@ function IGOverviewDashboard({
     if (tiltRef.current) tiltRectRef.current = tiltRef.current.getBoundingClientRect();
   };
   const handleTiltMove = e => {
+    if (!canTilt()) return;
     const el = tiltRef.current;
     const rect = tiltRectRef.current;
     if (!el || !rect) return;
@@ -22170,6 +22172,7 @@ function Dashboard({
     if (tiltRef.current) tiltRectRef.current = tiltRef.current.getBoundingClientRect();
   };
   const handleTiltMove = e => {
+    if (!canTilt()) return;
     const el = tiltRef.current;
     const rect = tiltRectRef.current;
     if (!el || !rect) return;
@@ -24484,6 +24487,7 @@ function LandingPage({
     const tiltCards = Array.from(root.querySelectorAll(".tilt-card"));
     const tiltHandlers = tiltCards.map(card => {
       const move = e => {
+        if (!canTilt()) return;
         const r = card.getBoundingClientRect();
         const x = e.clientX - r.left,
           y = e.clientY - r.top;
@@ -34044,6 +34048,13 @@ function InflowwKeyField({
     }
   }, err) : st === false ? React.createElement("p", null, "The key from her chatting agency in Infloww. Zion checks it, finds her profile and starts pulling her sales.") : null);
 }
+function canTilt() {
+  try {
+    return window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+  } catch (e) {
+    return false;
+  }
+}
 function zionToast(text) {
   try {
     const el = document.createElement("div");
@@ -37715,7 +37726,7 @@ function App() {
 }
 ReactDOM.createRoot(document.getElementById("root")).render(React.createElement(App));
 </script>
-<script type="text/babel" id="zion-version">19zfw74</script>
+<script type="text/babel" id="zion-version">1yg3qok</script>
 <script>
 (function () {
   var last = 0;
