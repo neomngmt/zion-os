@@ -394,15 +394,20 @@ async function neoReportTurn(event, text) {
 }
 function neoReportHeard(text) {
   const c = neoLive.c;
-  if (!c || !c.report || !text) return;
+  if (!c || !c.report || !text || c.report.reading) return;
   c.report.buf.push(text);
   clearTimeout(c.report.timer);
-  c.report.timer = setTimeout(() => {
-    if (!c.report) return;
-    const all = c.report.buf.join(" ").trim();
-    c.report.buf = [];
-    if (all) neoReportTurn("user", all);
-  }, 900);
+  c.report.timer = setTimeout(() => neoReportFlush(c), 900);
+}
+function neoReportFlush(c) {
+  if (!c.report || neoLive.c !== c) return;
+  if (c.report.busy) {
+    c.report.timer = setTimeout(() => neoReportFlush(c), 700);
+    return;
+  }
+  const all = c.report.buf.join(" ").trim();
+  c.report.buf = [];
+  if (all) neoReportTurn("user", all);
 }
 function neoLiveTell(text) {
   const c = neoLive.c;
@@ -27232,14 +27237,22 @@ function WeeklyReportWindow({
         ...w,
         stage: "reading"
       }));
-      neoLiveMute(false);
+      if (neoLive.c && neoLive.c.report) neoLive.c.report.reading = true;
       neoLiveSay("Thank you! Give me a second, I'm looking at the screens.");
+      neoLiveEmit("phase", "reading");
+      const keepLabel = setInterval(() => neoLiveEmit("phase", "reading"), 1500);
       try {
         await call({
           action: "read",
           report_id: report.id
         });
       } catch (e) {}
+      clearInterval(keepLabel);
+      if (neoLive.c && neoLive.c.report) {
+        neoLive.c.report.reading = false;
+        neoLive.c.report.buf = [];
+      }
+      neoLiveMute(false);
       setReport(w => ({
         ...w,
         stage: "asking"
@@ -28037,6 +28050,7 @@ function NeoPage({
   const [showThinkingLabel, setShowThinkingLabel] = useState(false);
   const [queriesToday, setQueriesToday] = useState(0);
   const [listening, setListening] = useState(false);
+  const [readingScreens, setReadingScreens] = useState(false);
   const [heard, setHeard] = useState("");
   const greetedRef = useRef(false);
   useEffect(() => {
@@ -28402,7 +28416,8 @@ function NeoPage({
         speakingRef.current = ph === "speaking";
         setSpeaking(ph === "speaking");
         setListening(ph === "listening");
-        setThinking(ph === "thinking");
+        setThinking(ph === "thinking" || ph === "reading");
+        setReadingScreens(ph === "reading");
         if (ph !== "speaking") liveAmpRef.current = 0;
       },
       amp: v => {
@@ -28467,7 +28482,7 @@ function NeoPage({
   }, []);
   const endCall = () => neoLiveEnd();
   const startCall = () => neoLiveStart(agency);
-  const neoStatus = callError ? callError : callState === "connecting" ? "connecting" : callState === "live" ? speaking ? "speaking, just talk to cut in" : thinking ? "thinking" : "listening, just talk" : "tap the orb to call again";
+  const neoStatus = callError ? callError : callState === "connecting" ? "connecting" : callState === "live" ? speaking ? "speaking, just talk to cut in" : readingScreens ? "reading the screens, one moment" : thinking ? "thinking" : "listening, just talk" : "tap the orb to call again";
   const orbClick = () => {
     if (callRef.current) {
       endCall();
@@ -28662,7 +28677,7 @@ function NeoPage({
       color: thinking ? amber : speaking || listening ? neoGreen : textDim,
       letterSpacing: "2px"
     }
-  }, "· ", thinking ? "THINKING" : speaking ? "SPEAKING" : listening ? "LISTENING" : "ONLINE")), React.createElement("div", {
+  }, "· ", readingScreens ? "READING THE SCREENS" : thinking ? "THINKING" : speaking ? "SPEAKING" : listening ? "LISTENING" : "ONLINE")), React.createElement("div", {
     className: "mt-3 neo-fade-in overflow-hidden",
     style: {
       height: 52,
@@ -38476,7 +38491,7 @@ function App() {
 }
 ReactDOM.createRoot(document.getElementById("root")).render(React.createElement(App));
 </script>
-<script type="text/babel" id="zion-version">1uwsyc8</script>
+<script type="text/babel" id="zion-version">sxfqg1</script>
 <script>
 (function () {
   var last = 0;

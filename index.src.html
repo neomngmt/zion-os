@@ -230,14 +230,17 @@ async function neoReportTurn(event, text) {
 }
 function neoReportHeard(text) {
   const c = neoLive.c;
-  if (!c || !c.report || !text) return;
+  if (!c || !c.report || !text || c.report.reading) return;
   c.report.buf.push(text);
   clearTimeout(c.report.timer);
-  c.report.timer = setTimeout(() => {
-    if (!c.report) return;
-    const all = c.report.buf.join(" ").trim(); c.report.buf = [];
-    if (all) neoReportTurn("user", all);
-  }, 900);
+  c.report.timer = setTimeout(() => neoReportFlush(c), 900);
+}
+// sends what he said as one turn; while Neo is still answering the last one it waits and sends it right after
+function neoReportFlush(c) {
+  if (!c.report || neoLive.c !== c) return;
+  if (c.report.busy) { c.report.timer = setTimeout(() => neoReportFlush(c), 700); return; }
+  const all = c.report.buf.join(" ").trim(); c.report.buf = [];
+  if (all) neoReportTurn("user", all);
 }
 function neoLiveTell(text) {
   const c = neoLive.c;
@@ -15827,9 +15830,14 @@ function WeeklyReportWindow({ report, setReport }) {
     try {
       await call({ action: "attach", report_id: report.id, screens: done.map((x) => ({ slot: x.slot, path: x.path })) });
       setReport((w) => ({ ...w, stage: "reading" }));
-      neoLiveMute(false);
+      if (neoLive.c && neoLive.c.report) neoLive.c.report.reading = true;
       neoLiveSay("Thank you! Give me a second, I'm looking at the screens.");
+      neoLiveEmit("phase", "reading");
+      const keepLabel = setInterval(() => neoLiveEmit("phase", "reading"), 1500); // the voice ending would switch it back to listening
       try { await call({ action: "read", report_id: report.id }); } catch (e) {}
+      clearInterval(keepLabel);
+      if (neoLive.c && neoLive.c.report) { neoLive.c.report.reading = false; neoLive.c.report.buf = []; }
+      neoLiveMute(false);
       setReport((w) => ({ ...w, stage: "asking" }));
       await neoReportTurn("screens_ready", "");
     } catch (e) { setReport((w) => ({ ...w, error: e.message })); }
@@ -16056,6 +16064,7 @@ function NeoPage({ agency, session, onNavigate, onSignOut, cards, tasks, models,
   const [showThinkingLabel, setShowThinkingLabel] = useState(false);
   const [queriesToday, setQueriesToday] = useState(0);
   const [listening, setListening] = useState(false);
+  const [readingScreens, setReadingScreens] = useState(false);
   const [heard, setHeard] = useState("");
   const greetedRef = useRef(false);
 
@@ -16458,7 +16467,7 @@ function NeoPage({ agency, session, onNavigate, onSignOut, cards, tasks, models,
       state: (st) => { setCallState(st); if (st === "idle") { speakingRef.current = false; setSpeaking(false); setListening(false); setThinking(false); thinkingRef.current = false; liveAmpRef.current = 0; } if (st === "live") { setThinking(false); setListening(true); } if (st === "connecting") setThinking(true); },
       error: (m) => setCallError(m || ""),
       phase: (ph) => {
-        speakingRef.current = ph === "speaking"; setSpeaking(ph === "speaking"); setListening(ph === "listening"); setThinking(ph === "thinking");
+        speakingRef.current = ph === "speaking"; setSpeaking(ph === "speaking"); setListening(ph === "listening"); setThinking(ph === "thinking" || ph === "reading"); setReadingScreens(ph === "reading");
         if (ph !== "speaking") liveAmpRef.current = 0;
       },
       amp: (v) => { liveAmpRef.current = speakingRef.current ? v : 0; if (v > 0.05 && speakingRef.current) speakBumpRef.current = Date.now(); },
@@ -16478,7 +16487,7 @@ function NeoPage({ agency, session, onNavigate, onSignOut, cards, tasks, models,
   }, []);
   const endCall = () => neoLiveEnd();
   const startCall = () => neoLiveStart(agency);
-  const neoStatus = callError ? callError : callState === "connecting" ? "connecting" : callState === "live" ? (speaking ? "speaking, just talk to cut in" : thinking ? "thinking" : "listening, just talk") : "tap the orb to call again";
+  const neoStatus = callError ? callError : callState === "connecting" ? "connecting" : callState === "live" ? (speaking ? "speaking, just talk to cut in" : readingScreens ? "reading the screens, one moment" : thinking ? "thinking" : "listening, just talk") : "tap the orb to call again";
 
   const orbClick = () => {
     // the orb starts and ends the live call
@@ -16628,7 +16637,7 @@ function NeoPage({ agency, session, onNavigate, onSignOut, cards, tasks, models,
                   NEO
                 </span>
                 <span className="fs-13 tracking-widest" style={{ color: thinking ? amber : (speaking || listening) ? neoGreen : textDim, letterSpacing: "2px" }}>
-                  · {thinking ? "THINKING" : speaking ? "SPEAKING" : listening ? "LISTENING" : "ONLINE"}
+                  · {readingScreens ? "READING THE SCREENS" : thinking ? "THINKING" : speaking ? "SPEAKING" : listening ? "LISTENING" : "ONLINE"}
                 </span>
               </div>
               {/* fixed-height status area — content changes but the box never does, so it can't shove other elements around */}
