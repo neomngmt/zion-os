@@ -6459,7 +6459,11 @@ function ContentDirector({ cards, persistCards, models, restrictModel, forcedNet
       return (
         <>{igTabBar}
         <IGOverviewDashboard
-          models={models} inflowwDailyStats={inflowwDailyStats} igGraphStats={igGraphStats} igGraphMedia={igGraphMedia} igViralVariations={igViralVariations}
+          models={models} inflowwDailyStats={inflowwDailyStats}
+          // only the accounts of this agency's models (the US login must never see the CZ accounts and the other way round)
+          igGraphStats={(igGraphStats || []).filter((a) => models.some((m) => m.name === a.model))}
+          igGraphMedia={(igGraphMedia || []).filter((x) => (igGraphStats || []).some((a) => a.id === x.account_id && models.some((m) => m.name === a.model)))}
+          igViralVariations={(igViralVariations || []).filter((v) => !v.model || models.some((m) => m.name === v.model))}
           onPlanPosts={() => { setIgEntryScreen("menu"); setIgPlanningMode(true); }}
           onMakeContentPlan={() => { setIgEntryScreen("plan"); setIgPlanningMode(true); }}
         /></>

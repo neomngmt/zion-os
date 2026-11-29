@@ -11919,9 +11919,9 @@ function ContentDirector({
       return React.createElement(React.Fragment, null, igTabBar, React.createElement(IGOverviewDashboard, {
         models: models,
         inflowwDailyStats: inflowwDailyStats,
-        igGraphStats: igGraphStats,
-        igGraphMedia: igGraphMedia,
-        igViralVariations: igViralVariations,
+        igGraphStats: (igGraphStats || []).filter(a => models.some(m => m.name === a.model)),
+        igGraphMedia: (igGraphMedia || []).filter(x => (igGraphStats || []).some(a => a.id === x.account_id && models.some(m => m.name === a.model))),
+        igViralVariations: (igViralVariations || []).filter(v => !v.model || models.some(m => m.name === v.model)),
         onPlanPosts: () => {
           setIgEntryScreen("menu");
           setIgPlanningMode(true);
@@ -37556,7 +37556,7 @@ function App() {
 }
 ReactDOM.createRoot(document.getElementById("root")).render(React.createElement(App));
 </script>
-<script type="text/babel" id="zion-version">16h0th1</script>
+<script type="text/babel" id="zion-version">1xvk8zj</script>
 <script>
 (function () {
   var last = 0;
