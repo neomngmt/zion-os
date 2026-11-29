@@ -16,12 +16,24 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&family=Playfair+Display:ital,wght@1,700&family=Dancing+Script:wght@600;700&display=swap" rel="stylesheet">
-<script src="https://cdn.tailwindcss.com"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.24.7/babel.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<!-- the libraries download right away but no longer block the first paint: the boot screen shows first (scripts are at the top of <body>) -->
+<link rel="preload" as="script" href="https://cdn.tailwindcss.com">
+<link rel="preload" as="script" href="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js">
+<link rel="preload" as="script" href="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js">
+<link rel="preload" as="script" href="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js">
+<script>
+// three.js (only the Neo orb needs it) loads on demand, not on every open
+window.loadThree = function () {
+  if (window.THREE) return Promise.resolve(window.THREE);
+  return window.__threeP || (window.__threeP = new Promise(function (res, rej) {
+    var s = document.createElement("script");
+    s.src = "https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js";
+    s.onload = function () { res(window.THREE); };
+    s.onerror = function (e) { window.__threeP = null; rej(e); };
+    document.head.appendChild(s);
+  }));
+};
+</script>
 <script type="module">
   import { startOnlyFansAuthentication } from "https://esm.sh/@onlyfansapi/auth@2.1.0";
   window.startOnlyFansAuthentication = startOnlyFansAuthentication;
@@ -54,7 +66,12 @@ body{ -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale; }
 </style>
 </head>
 <body>
-<div id="root"></div>
+<div id="root"><div id="zion-boot" style="position:fixed;inset:0;z-index:1;background:#080c0a;display:flex;align-items:center;justify-content:center;"><svg viewBox="0 0 24 24" width="64" height="64" fill="none" style="animation:zionBoot 1.4s ease-in-out infinite"><path d="M12 1L23 12L12 23L1 12Z" stroke="#39e673" stroke-width="1.5"/><path d="M12 7L17 12L12 17L7 12Z" fill="#39e673"/></svg><style>@keyframes zionBoot{0%,100%{opacity:.45;transform:scale(.94)}50%{opacity:1;transform:scale(1)}}@media (prefers-reduced-motion:reduce){#zion-boot svg{animation:none}}</style></div></div>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.24.7/babel.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script type="text/babel" data-presets="react">
 "use strict";
 const { useState, useEffect, useCallback, useRef, useMemo } = React;
@@ -15332,10 +15349,12 @@ function NeoOrb3D({ thinking, speaking, listening, speakBumpRef, liveAmpRef, onC
     }
   }, [thinking, speaking, listening]);
 
+  const [threeReady, setThreeReady] = useState(!!window.THREE);
   useEffect(() => {
-    if (!window.THREE) return;
+    if (!window.THREE) { window.loadThree().then(() => setThreeReady(true)).catch(() => {}); return; }
     const THREE = window.THREE;
     const mount = mountRef.current;
+    if (!mount) return;
     const size = Math.min(mount.clientWidth || 650, 650);
 
     const scene = new THREE.Scene();
@@ -15498,7 +15517,7 @@ function NeoOrb3D({ thinking, speaking, listening, speakBumpRef, liveAmpRef, onC
       renderer.dispose();
       if (mount) mount.innerHTML = "";
     };
-  }, []);
+  }, [threeReady]);
 
   return (
     <div ref={mountRef} onClick={onClick}
@@ -21532,12 +21551,11 @@ ReactDOM.createRoot(document.getElementById("root")).render(React.createElement(
     if (!force && Date.now() - last < 60000) return;
     last = Date.now();
     try {
-      var r = await fetch(location.pathname + "?_=" + Date.now(), { cache: "no-store" });
+      var r = await fetch("/version.json?_=" + Date.now(), { cache: "no-store" });
       if (!r.ok) return;
-      var t = await r.text();
-      var m = t.match(/<script type="text\/babel" id="zion-version">([\s\S]*?)<\/script>/);
+      var live = String((await r.json()).v || "").trim();
       var cur = mine();
-      if (!m || cur === null || m[1].trim() === cur) return;
+      if (!live || cur === null || live === cur) return;
       if (window.__zionBusy) return; // never reload the page in the middle of an edit, an upload or a finished preview
       var prev = 0;
       try { prev = Number(sessionStorage.getItem("zionReloadAt")) || 0; } catch (e) {}

@@ -19,4 +19,6 @@ for (let i = 0; i < outHtml.length; i++) x = ((x << 5) + x + outHtml.charCodeAt(
 const version = (x >>> 0).toString(36);
 outHtml = outHtml.replace("__VERSION__", version);
 fs.writeFileSync(out, outHtml);
+// the open app compares its version with this tiny file instead of downloading the whole page again
+if (out === "index.html") fs.writeFileSync("version.json", JSON.stringify({ v: version }) + "\n");
 console.log("built", out, outHtml.length, "bytes, version", version);
