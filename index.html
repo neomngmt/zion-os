@@ -723,6 +723,13 @@ const ICON_DATA = {
   }], ["path", {
     d: "M12 5v14"
   }]],
+  Gem: [["path", {
+    d: "M6 3h12l4 6-10 13L2 9Z"
+  }], ["path", {
+    d: "M11 3 8 9l4 13 4-13-3-6"
+  }], ["path", {
+    d: "M2 9h20"
+  }]],
   Gift: [["rect", {
     x: "3",
     y: "8",
@@ -1233,7 +1240,8 @@ const {
   ExternalLink,
   Link2,
   Gift,
-  BookOpen
+  BookOpen,
+  Gem
 } = Icons;
 const SUPABASE_URL = "https://kvwwjyvkoiqsvpyzbcmn.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_LkaAa6azdXD1emOoN2rCOQ_E-4NSy7V";
@@ -33732,6 +33740,733 @@ function TrendsPage({
     fmt: fmt
   }))));
 }
+async function brandFn(body) {
+  let token = "";
+  try {
+    token = JSON.parse(localStorage.getItem("agencyos_session") || "{}").token || "";
+  } catch (e) {}
+  const r = await fetch(`${SUPABASE_URL}/functions/v1/brand-profile`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      apikey: SUPABASE_ANON_KEY,
+      Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+      "x-zion-token": token
+    },
+    body: JSON.stringify(body)
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || `HTTP ${r.status}`);
+  return j;
+}
+const BP_CSS = `
+.bp-wrap{ --bp:#39e673; --bp2:#39e673; max-width:1080px; }
+.bp-hero{ position:relative; overflow:hidden; border-radius:26px; padding:30px 30px 26px; background:linear-gradient(150deg, color-mix(in srgb, var(--bp) 92%, #fff 0%), color-mix(in srgb, var(--bp) 70%, #000 30%)); color:#111; }
+.bp-hero::after{ content:""; position:absolute; right:-80px; top:-80px; width:280px; height:280px; border-radius:50%; background:radial-gradient(circle, color-mix(in srgb, var(--bp2) 70%, transparent), transparent 70%); opacity:.55; pointer-events:none; }
+.bp-hero > *{ position:relative; z-index:1; }
+.bp-eyebrow{ font-family:'JetBrains Mono',monospace; font-size:10px; letter-spacing:.18em; text-transform:uppercase; opacity:.7; }
+.bp-head{ font-size:clamp(44px,9vw,92px); font-weight:900; line-height:.88; letter-spacing:-.02em; text-transform:uppercase; margin:10px 0 10px; text-wrap:balance; }
+.bp-tag{ font-size:15px; font-weight:600; max-width:620px; line-height:1.4; }
+.bp-dis{ margin-top:18px; display:flex; gap:10px; align-items:flex-start; background:rgba(0,0,0,.14); border-radius:16px; padding:12px 14px; font-size:13px; line-height:1.45; max-width:720px; }
+.bp-dis b{ font-family:'JetBrains Mono',monospace; font-size:9.5px; letter-spacing:.14em; text-transform:uppercase; display:block; margin-bottom:3px; opacity:.75; }
+.bp-sec{ margin-top:22px; }
+.bp-h{ font-family:'JetBrains Mono',monospace; font-size:10px; letter-spacing:.18em; text-transform:uppercase; color:#7f8f87; margin:0 0 10px; }
+.bp-grid2{ display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+@media (max-width:760px){ .bp-grid2{ grid-template-columns:1fr; } .bp-hero{ padding:22px 18px; } }
+.bp-card{ border-radius:18px; padding:16px 18px; background:rgba(255,255,255,.035); border:1px solid rgba(255,255,255,.08); color:#d9e2dd; font-size:13.5px; line-height:1.55; }
+.bp-card h5{ margin:0 0 6px; font-size:10px; font-family:'JetBrains Mono',monospace; letter-spacing:.14em; text-transform:uppercase; color:var(--bp); font-weight:600; }
+.bp-chips{ display:flex; flex-wrap:wrap; gap:6px; }
+.bp-chip{ font-size:12px; padding:5px 10px; border-radius:999px; background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.08); color:#d9e2dd; }
+.bp-sw{ display:grid; grid-template-columns:repeat(auto-fill,minmax(110px,1fr)); gap:8px; }
+.bp-swc{ height:64px; border-radius:14px; padding:8px 10px; display:flex; flex-direction:column; justify-content:flex-end; font-size:10.5px; font-weight:700; border:1px solid rgba(255,255,255,.1); }
+.bp-v{ display:grid; grid-template-columns:54px 1fr; gap:14px; padding:16px 0; border-top:1px solid rgba(255,255,255,.08); }
+.bp-v:first-child{ border-top:none; padding-top:4px; }
+.bp-vn{ font-size:40px; font-weight:900; line-height:.9; color:var(--bp); }
+.bp-vt{ font-size:18px; font-weight:800; color:#f2f6f4; text-transform:uppercase; letter-spacing:-.01em; }
+.bp-kv{ display:grid; grid-template-columns:86px 1fr; gap:5px 12px; margin-top:8px; font-size:13px; color:#cdd7d1; }
+.bp-kv dt{ font-family:'JetBrains Mono',monospace; font-size:9.5px; letter-spacing:.12em; text-transform:uppercase; color:#7f8f87; padding-top:3px; }
+@media (max-width:560px){ .bp-kv{ grid-template-columns:1fr; } .bp-kv dt{ padding-top:6px; } .bp-v{ grid-template-columns:1fr; gap:4px; } }
+.bp-ideas{ margin-top:8px; display:grid; gap:5px; }
+.bp-idea{ font-size:12.5px; color:#d9e2dd; padding:7px 10px; border-radius:10px; background:rgba(255,255,255,.04); }
+.bp-list{ margin:0; padding:0; list-style:none; display:grid; gap:6px; }
+.bp-list li{ position:relative; padding-left:16px; }
+.bp-list li::before{ content:""; position:absolute; left:0; top:8px; width:7px; height:7px; border-radius:50%; background:var(--bp); }
+.bp-never li::before{ background:#ff7a6b; }
+.bp-btn{ font-size:12.5px; font-weight:600; padding:8px 14px; border-radius:12px; border:1px solid rgba(255,255,255,.12); background:rgba(255,255,255,.05); color:#e7eeea; cursor:pointer; }
+.bp-btn.pri{ background:#39e673; color:#06110b; border-color:#39e673; }
+.bp-btn:disabled{ opacity:.55; cursor:default; }
+.bp-ta{ width:100%; min-height:42px; font-size:16px; line-height:1.45; padding:9px 11px; border-radius:12px; background:#0b100d; color:#e2ebe6; border:1px solid rgba(255,255,255,.12); resize:vertical; font-family:inherit; }
+.bp-lab{ display:block; font-family:'JetBrains Mono',monospace; font-size:9.5px; letter-spacing:.12em; text-transform:uppercase; color:#7f8f87; margin:10px 0 4px; }
+.bp-side{ display:flex; gap:8px; flex-wrap:wrap; margin-bottom:16px; }
+.bp-pick{ display:flex; align-items:center; gap:8px; padding:8px 12px; border-radius:14px; border:1px solid rgba(255,255,255,.1); background:rgba(255,255,255,.03); color:#d9e2dd; font-size:13px; cursor:pointer; }
+.bp-pick.on{ border-color:#39e673; background:rgba(57,230,115,.1); color:#fff; }
+.bp-dot{ width:8px; height:8px; border-radius:50%; }
+`;
+const bpLines = a => Array.isArray(a) ? a.join("\n") : "";
+const bpSplit = t => String(t || "").split("\n").map(x => x.trim()).filter(Boolean);
+function BrandAccounts({
+  model,
+  igGraphStats,
+  igGraphMedia
+}) {
+  const accs = (igGraphStats || []).filter(a => a.model === model);
+  if (!accs.length) return null;
+  const ids = new Set(accs.map(a => a.id));
+  const top = (igGraphMedia || []).filter(x => ids.has(x.account_id)).sort((a, b) => (b.views || 0) - (a.views || 0)).slice(0, 3);
+  const k = n => n >= 1000 ? (n / 1000).toFixed(n >= 10000 ? 0 : 1) + "K" : String(n || 0);
+  return React.createElement("div", {
+    className: "bp-sec"
+  }, React.createElement("div", {
+    className: "bp-h"
+  }, "Her Instagram now"), React.createElement("div", {
+    className: "bp-grid2"
+  }, accs.map(a => React.createElement("div", {
+    key: a.id,
+    className: "bp-card"
+  }, React.createElement("h5", null, "@", a.ig_username || a.label), React.createElement("div", {
+    style: {
+      display: "flex",
+      gap: 18,
+      flexWrap: "wrap"
+    }
+  }, React.createElement("div", null, React.createElement("div", {
+    style: {
+      fontSize: 22,
+      fontWeight: 800,
+      color: "#fff"
+    }
+  }, k(a.followers)), React.createElement("div", {
+    style: {
+      fontSize: 11,
+      color: "#7f8f87"
+    }
+  }, "followers")), React.createElement("div", null, React.createElement("div", {
+    style: {
+      fontSize: 22,
+      fontWeight: 800,
+      color: "#fff"
+    }
+  }, k(a.views_7d)), React.createElement("div", {
+    style: {
+      fontSize: 11,
+      color: "#7f8f87"
+    }
+  }, "views, 7 days")), React.createElement("div", null, React.createElement("div", {
+    style: {
+      fontSize: 22,
+      fontWeight: 800,
+      color: "#fff"
+    }
+  }, k(a.views_30d)), React.createElement("div", {
+    style: {
+      fontSize: 11,
+      color: "#7f8f87"
+    }
+  }, "views, 30 days")))))), top.length > 0 && React.createElement("div", {
+    className: "bp-card",
+    style: {
+      marginTop: 12
+    }
+  }, React.createElement("h5", null, "Best reels right now"), React.createElement("ul", {
+    className: "bp-list"
+  }, top.map((x, i) => React.createElement("li", {
+    key: i
+  }, React.createElement("a", {
+    href: x.permalink,
+    target: "_blank",
+    rel: "noopener noreferrer",
+    style: {
+      color: "#e7eeea"
+    }
+  }, k(x.views), " views"), " · ", String(x.caption || "no caption").slice(0, 80))))));
+}
+function BrandProfileView({
+  model,
+  profile,
+  editable,
+  onSaved,
+  igGraphStats,
+  igGraphMedia
+}) {
+  const d = profile?.data || {};
+  const [edit, setEdit] = useState(null);
+  const [busy, setBusy] = useState("");
+  const [err, setErr] = useState("");
+  const pal = d.look && d.look.palette || [];
+  const accent = pal[0] && pal[0].hex || "#39e673";
+  const accent2 = pal[1] && pal[1].hex || accent;
+  const light = (() => {
+    const h = accent.replace("#", "");
+    if (h.length < 6) return true;
+    const r = parseInt(h.slice(0, 2), 16),
+      g = parseInt(h.slice(2, 4), 16),
+      b = parseInt(h.slice(4, 6), 16);
+    return (r * 299 + g * 587 + b * 114) / 1000 > 140;
+  })();
+  const startEdit = () => setEdit(JSON.parse(JSON.stringify({
+    headline: "",
+    tagline: "",
+    who: {},
+    audience: "",
+    voice: "",
+    look: {},
+    verticals: [],
+    never: [],
+    sells: [],
+    ...d
+  })));
+  const setE = (path, val) => setEdit(e => {
+    const n = JSON.parse(JSON.stringify(e));
+    let o = n;
+    for (let i = 0; i < path.length - 1; i++) {
+      o[path[i]] = o[path[i]] ?? {};
+      o = o[path[i]];
+    }
+    o[path[path.length - 1]] = val;
+    return n;
+  });
+  const save = async data => {
+    setBusy("save");
+    setErr("");
+    try {
+      await brandFn({
+        action: "save",
+        model,
+        data
+      });
+      setEdit(null);
+      zionToast("Brand page saved");
+      onSaved && onSaved();
+    } catch (e) {
+      setErr(e.message);
+    }
+    setBusy("");
+  };
+  if (edit) {
+    const T = (label, path, rows = 2) => {
+      const v = path.reduce((o, k) => o ? o[k] : "", edit);
+      return React.createElement("label", {
+        key: path.join("."),
+        style: {
+          display: "block"
+        }
+      }, React.createElement("span", {
+        className: "bp-lab"
+      }, label), React.createElement("textarea", {
+        className: "bp-ta",
+        rows: rows,
+        value: v || "",
+        onChange: e => setE(path, e.target.value)
+      }));
+    };
+    const L = (label, path, rows = 4) => {
+      const v = path.reduce((o, k) => o ? o[k] : "", edit);
+      return React.createElement("label", {
+        key: path.join("."),
+        style: {
+          display: "block"
+        }
+      }, React.createElement("span", {
+        className: "bp-lab"
+      }, label, " (one per line)"), React.createElement("textarea", {
+        className: "bp-ta",
+        rows: rows,
+        value: bpLines(v),
+        onChange: e => setE(path, e.target.value.split("\n"))
+      }));
+    };
+    return React.createElement("div", {
+      className: "bp-wrap"
+    }, React.createElement("div", {
+      style: {
+        display: "flex",
+        gap: 8,
+        justifyContent: "flex-end",
+        position: "sticky",
+        top: 8,
+        zIndex: 5
+      }
+    }, React.createElement("button", {
+      className: "bp-btn",
+      onClick: () => setEdit(null),
+      disabled: !!busy
+    }, "Cancel"), React.createElement("button", {
+      className: "bp-btn pri",
+      onClick: () => {
+        const n = JSON.parse(JSON.stringify(edit));
+        ["never", "sells"].forEach(k => {
+          n[k] = (n[k] || []).map(x => x.trim()).filter(Boolean);
+        });
+        if (n.who) n.who.personality = (n.who.personality || []).map(x => x.trim()).filter(Boolean);
+        if (n.look) {
+          n.look.repeated = (n.look.repeated || []).map(x => x.trim()).filter(Boolean);
+          n.look.places = (n.look.places || []).map(x => x.trim()).filter(Boolean);
+        }
+        n.verticals = (n.verticals || []).map(v => ({
+          ...v,
+          ideas: (v.ideas || []).map(x => x.trim()).filter(Boolean)
+        }));
+        save(n);
+      },
+      disabled: !!busy
+    }, busy ? "Saving..." : "Save")), err && React.createElement("div", {
+      style: {
+        color: "#ff8a7a",
+        fontSize: 13,
+        marginTop: 8
+      }
+    }, err), React.createElement("div", {
+      className: "bp-card",
+      style: {
+        marginTop: 12
+      }
+    }, React.createElement("h5", null, "The brand"), T("Headline", ["headline"], 1), T("Tagline", ["tagline"]), T("Who she is", ["who", "summary"], 3), L("Personality", ["who", "personality"], 3), T("What nobody else has", ["who", "different"]), T("The disruptive element", ["who", "disruptive"], 3), T("Who we talk to", ["audience"], 3), T("Her voice", ["voice"])), React.createElement("div", {
+      className: "bp-card",
+      style: {
+        marginTop: 12
+      }
+    }, React.createElement("h5", null, "Look"), React.createElement("label", {
+      style: {
+        display: "block"
+      }
+    }, React.createElement("span", {
+      className: "bp-lab"
+    }, "Colours (one per line: name #hex)"), React.createElement("textarea", {
+      className: "bp-ta",
+      rows: 4,
+      value: (edit.look?.palette || []).map(p => `${p.name} ${p.hex}`).join("\n"),
+      onChange: e => setE(["look", "palette"], e.target.value.split("\n").map(l => {
+        const m = l.match(/^(.*?)\s*(#[0-9a-fA-F]{6})\s*$/);
+        return m ? {
+          name: m[1].trim(),
+          hex: m[2]
+        } : {
+          name: l.trim(),
+          hex: ""
+        };
+      }).filter(p => p.name || p.hex))
+    })), T("Signature outfit", ["look", "outfit"]), L("In every video", ["look", "repeated"]), L("Where she films", ["look", "places"]), T("Instagram name field", ["look", "name_field"], 1), T("Instagram bio", ["look", "bio"], 3)), (edit.verticals || []).map((v, i) => React.createElement("div", {
+      key: i,
+      className: "bp-card",
+      style: {
+        marginTop: 12
+      }
+    }, React.createElement("div", {
+      style: {
+        display: "flex",
+        justifyContent: "space-between",
+        alignItems: "center"
+      }
+    }, React.createElement("h5", null, "Series ", i + 1), React.createElement("button", {
+      className: "bp-btn",
+      style: {
+        padding: "4px 10px",
+        fontSize: 11
+      },
+      onClick: () => setE(["verticals"], edit.verticals.filter((_, j) => j !== i))
+    }, "Remove")), T("Name", ["verticals", i, "name"], 1), React.createElement("label", {
+      style: {
+        display: "block"
+      }
+    }, React.createElement("span", {
+      className: "bp-lab"
+    }, "Styles (comma separated)"), React.createElement("input", {
+      className: "bp-ta",
+      value: (v.styles || []).join(", "),
+      onChange: e => setE(["verticals", i, "styles"], e.target.value.split(",").map(x => x.trim()).filter(Boolean))
+    })), T("Frame", ["verticals", i, "frame"]), T("Always", ["verticals", i, "always"]), T("Changes", ["verticals", i, "changes"]), T("The spice", ["verticals", i, "spice"]), L("Ideas", ["verticals", i, "ideas"], 3))), React.createElement("button", {
+      className: "bp-btn",
+      style: {
+        marginTop: 12
+      },
+      onClick: () => setE(["verticals"], [...(edit.verticals || []), {
+        name: "New series",
+        styles: [],
+        frame: "",
+        always: "",
+        changes: "",
+        spice: "",
+        ideas: []
+      }])
+    }, "+ Add a series"), React.createElement("div", {
+      className: "bp-card",
+      style: {
+        marginTop: 12
+      }
+    }, L("Never on camera", ["never"], 5), L("What sells", ["sells"], 4)));
+  }
+  if (!profile) return null;
+  const who = d.who || {},
+    look = d.look || {};
+  return React.createElement("div", {
+    className: "bp-wrap",
+    style: {
+      "--bp": accent,
+      "--bp2": accent2
+    }
+  }, editable && React.createElement("div", {
+    style: {
+      display: "flex",
+      gap: 8,
+      justifyContent: "flex-end",
+      alignItems: "center",
+      marginBottom: 10,
+      flexWrap: "wrap"
+    }
+  }, React.createElement("span", {
+    style: {
+      fontSize: 11,
+      color: "#7f8f87",
+      marginRight: "auto"
+    }
+  }, profile.source === "ai" ? "Written by AI" : profile.source === "brand book" ? "From the brand book" : "Edited by the team", profile.updated_at ? ` · ${new Date(profile.updated_at).toLocaleDateString()}` : ""), React.createElement("button", {
+    className: "bp-btn",
+    onClick: startEdit
+  }, "Edit")), React.createElement("div", {
+    className: "bp-hero",
+    style: {
+      color: light ? "#111" : "#fff"
+    }
+  }, React.createElement("div", {
+    className: "bp-eyebrow"
+  }, model, " · brand"), React.createElement("div", {
+    className: "bp-head"
+  }, d.headline || model), d.tagline && React.createElement("div", {
+    className: "bp-tag"
+  }, d.tagline), who.disruptive && React.createElement("div", {
+    className: "bp-dis"
+  }, React.createElement("span", {
+    style: {
+      fontSize: 20,
+      lineHeight: 1
+    }
+  }, "⚡"), React.createElement("div", null, React.createElement("b", null, "The thing they remember"), who.disruptive))), React.createElement("div", {
+    className: "bp-sec bp-grid2"
+  }, React.createElement("div", {
+    className: "bp-card"
+  }, React.createElement("h5", null, "Who she is"), React.createElement("div", null, who.summary), (who.personality || []).length > 0 && React.createElement("div", {
+    className: "bp-chips",
+    style: {
+      marginTop: 10
+    }
+  }, who.personality.map((p, i) => React.createElement("span", {
+    key: i,
+    className: "bp-chip"
+  }, p))), who.different && React.createElement("div", {
+    style: {
+      marginTop: 10,
+      color: "#aebbb4"
+    }
+  }, React.createElement("b", {
+    style: {
+      color: "#e7eeea"
+    }
+  }, "Nobody else has: "), who.different)), React.createElement("div", {
+    className: "bp-card"
+  }, React.createElement("h5", null, "Who we talk to"), React.createElement("div", null, d.audience), d.voice && React.createElement(React.Fragment, null, React.createElement("h5", {
+    style: {
+      marginTop: 12
+    }
+  }, "Her voice"), React.createElement("div", null, d.voice)))), React.createElement("div", {
+    className: "bp-sec"
+  }, React.createElement("div", {
+    className: "bp-h"
+  }, "Look"), pal.length > 0 && React.createElement("div", {
+    className: "bp-sw"
+  }, pal.map((p, i) => {
+    const h = (p.hex || "#333").replace("#", "");
+    const lt = h.length === 6 && (parseInt(h.slice(0, 2), 16) * 299 + parseInt(h.slice(2, 4), 16) * 587 + parseInt(h.slice(4, 6), 16) * 114) / 1000 > 140;
+    return React.createElement("div", {
+      key: i,
+      className: "bp-swc",
+      style: {
+        background: p.hex || "#333",
+        color: lt ? "#111" : "#fff"
+      }
+    }, p.name, React.createElement("span", {
+      style: {
+        fontWeight: 500,
+        opacity: .8
+      }
+    }, p.hex));
+  })), React.createElement("div", {
+    className: "bp-grid2",
+    style: {
+      marginTop: 12
+    }
+  }, React.createElement("div", {
+    className: "bp-card"
+  }, React.createElement("h5", null, "In every video"), React.createElement("ul", {
+    className: "bp-list"
+  }, (look.repeated || []).map((x, i) => React.createElement("li", {
+    key: i
+  }, x))), look.outfit && React.createElement("div", {
+    style: {
+      marginTop: 10,
+      color: "#aebbb4"
+    }
+  }, React.createElement("b", {
+    style: {
+      color: "#e7eeea"
+    }
+  }, "Outfit: "), look.outfit)), React.createElement("div", {
+    className: "bp-card"
+  }, React.createElement("h5", null, "Where she films"), React.createElement("div", {
+    className: "bp-chips"
+  }, (look.places || []).map((x, i) => React.createElement("span", {
+    key: i,
+    className: "bp-chip"
+  }, x))), (look.name_field || look.bio) && React.createElement("div", {
+    style: {
+      marginTop: 12,
+      padding: "10px 12px",
+      borderRadius: 12,
+      background: "rgba(0,0,0,.25)"
+    }
+  }, React.createElement("div", {
+    style: {
+      fontWeight: 700,
+      color: "#fff"
+    }
+  }, look.name_field), React.createElement("div", {
+    style: {
+      whiteSpace: "pre-line",
+      fontSize: 12.5,
+      color: "#cdd7d1",
+      marginTop: 4
+    }
+  }, look.bio))))), React.createElement("div", {
+    className: "bp-sec"
+  }, React.createElement("div", {
+    className: "bp-h"
+  }, "Her ", (d.verticals || []).length, " series"), React.createElement("div", {
+    className: "bp-card"
+  }, (d.verticals || []).map((v, i) => React.createElement("div", {
+    key: i,
+    className: "bp-v"
+  }, React.createElement("div", {
+    className: "bp-vn"
+  }, String(i + 1).padStart(2, "0")), React.createElement("div", null, React.createElement("div", {
+    className: "bp-vt"
+  }, v.name), React.createElement("div", {
+    className: "bp-chips",
+    style: {
+      marginTop: 6
+    }
+  }, (v.styles || []).map((s, j) => React.createElement("span", {
+    key: j,
+    className: "bp-chip",
+    style: {
+      fontSize: 10.5,
+      fontFamily: "'JetBrains Mono',monospace"
+    }
+  }, s))), React.createElement("dl", {
+    className: "bp-kv"
+  }, v.frame && React.createElement(React.Fragment, null, React.createElement("dt", null, "Frame"), React.createElement("dd", {
+    style: {
+      margin: 0
+    }
+  }, v.frame)), v.always && React.createElement(React.Fragment, null, React.createElement("dt", null, "Always"), React.createElement("dd", {
+    style: {
+      margin: 0
+    }
+  }, v.always)), v.changes && React.createElement(React.Fragment, null, React.createElement("dt", null, "Changes"), React.createElement("dd", {
+    style: {
+      margin: 0
+    }
+  }, v.changes)), v.spice && React.createElement(React.Fragment, null, React.createElement("dt", null, "The spice"), React.createElement("dd", {
+    style: {
+      margin: 0
+    }
+  }, v.spice))), (v.ideas || []).length > 0 && React.createElement("div", {
+    className: "bp-ideas"
+  }, v.ideas.map((x, j) => React.createElement("div", {
+    key: j,
+    className: "bp-idea"
+  }, "💡 ", x)))))))), React.createElement("div", {
+    className: "bp-sec bp-grid2"
+  }, React.createElement("div", {
+    className: "bp-card"
+  }, React.createElement("h5", {
+    style: {
+      color: "#ff8a7a"
+    }
+  }, "Never on camera"), React.createElement("ul", {
+    className: "bp-list bp-never"
+  }, (d.never || []).map((x, i) => React.createElement("li", {
+    key: i
+  }, x)))), React.createElement("div", {
+    className: "bp-card"
+  }, React.createElement("h5", null, "What sells"), React.createElement("ul", {
+    className: "bp-list"
+  }, (d.sells || []).map((x, i) => React.createElement("li", {
+    key: i
+  }, x))))), React.createElement(BrandAccounts, {
+    model: model,
+    igGraphStats: igGraphStats,
+    igGraphMedia: igGraphMedia
+  }));
+}
+function BrandsPage({
+  igGraphStats,
+  igGraphMedia
+}) {
+  const [list, setList] = useState(null);
+  const [sel, setSel] = useState("");
+  const [prof, setProf] = useState(undefined);
+  const [busy, setBusy] = useState("");
+  const [err, setErr] = useState("");
+  const loadList = useCallback(async () => {
+    try {
+      const j = await brandFn({
+        action: "list"
+      });
+      setList(j.models || []);
+      setSel(s => s || ((j.models || []).find(m => m.has_profile) || (j.models || [])[0] || {}).name || "");
+    } catch (e) {
+      setErr(e.message);
+    }
+  }, []);
+  const loadProf = useCallback(async name => {
+    if (!name) return;
+    setProf(undefined);
+    try {
+      const j = await brandFn({
+        action: "get",
+        model: name
+      });
+      setProf(j.profile);
+    } catch (e) {
+      setErr(e.message);
+      setProf(null);
+    }
+  }, []);
+  useEffect(() => {
+    loadList();
+  }, [loadList]);
+  useEffect(() => {
+    loadProf(sel);
+  }, [sel, loadProf]);
+  const cur = (list || []).find(m => m.name === sel);
+  const generate = async () => {
+    if (prof && !window.confirm(`Write ${sel}'s brand page again with AI? The current page (and your edits) will be replaced.`)) return;
+    setBusy("gen");
+    setErr("");
+    try {
+      const j = await brandFn({
+        action: "generate",
+        model: sel
+      });
+      setProf(j.profile);
+      zionToast("Brand page written");
+      loadList();
+    } catch (e) {
+      setErr(e.message);
+    }
+    setBusy("");
+  };
+  return React.createElement("div", null, React.createElement("style", null, BP_CSS), React.createElement("div", {
+    style: {
+      marginBottom: 14
+    }
+  }, React.createElement("h1", {
+    style: {
+      fontSize: 28,
+      fontWeight: 800,
+      color: "#fff",
+      margin: 0
+    }
+  }, "Brands"), React.createElement("div", {
+    style: {
+      fontSize: 13,
+      color: "#7f8f87",
+      marginTop: 4
+    }
+  }, "One brand page per model. Shoot lists, plans, Neo and chatters follow it, and the model sees her own in her login.")), !list ? React.createElement("div", {
+    style: {
+      color: "#7f8f87"
+    }
+  }, "Loading...") : React.createElement(React.Fragment, null, React.createElement("div", {
+    className: "bp-side"
+  }, list.map(m => React.createElement("button", {
+    key: m.name,
+    className: `bp-pick${sel === m.name ? " on" : ""}`,
+    onClick: () => setSel(m.name)
+  }, React.createElement("span", {
+    className: "bp-dot",
+    style: {
+      background: m.has_profile ? "#39e673" : m.has_brand_bible ? "#e8c547" : "#4a5650"
+    }
+  }), m.name))), err && React.createElement("div", {
+    style: {
+      color: "#ff8a7a",
+      fontSize: 13,
+      marginBottom: 10
+    }
+  }, err), sel && prof === undefined && React.createElement("div", {
+    style: {
+      color: "#7f8f87"
+    }
+  }, "Loading..."), sel && prof === null && cur && React.createElement("div", {
+    className: "bp-card",
+    style: {
+      maxWidth: 640
+    }
+  }, React.createElement("h5", null, "No brand page yet"), React.createElement("div", {
+    style: {
+      marginBottom: 12
+    }
+  }, cur.has_brand_bible && cur.has_creator_bible ? "She filled both Bibles, the AI can write her brand page now (about 5 cents)." : cur.has_creator_bible ? "She filled only the Creator Bible. The page will be shorter; it gets much better once she fills the Brand Bible." : "She has not filled any Bible yet, so there is nothing to build her brand from."), React.createElement("button", {
+    className: "bp-btn pri",
+    disabled: !!busy || !(cur.has_brand_bible || cur.has_creator_bible),
+    onClick: generate
+  }, busy ? "Writing, about 30 seconds..." : "Write her brand page with AI")), sel && prof && React.createElement(React.Fragment, null, React.createElement(BrandProfileView, {
+    model: sel,
+    profile: prof,
+    editable: true,
+    onSaved: () => {
+      loadProf(sel);
+      loadList();
+    },
+    igGraphStats: igGraphStats,
+    igGraphMedia: igGraphMedia
+  }), React.createElement("div", {
+    style: {
+      marginTop: 18
+    }
+  }, React.createElement("button", {
+    className: "bp-btn",
+    disabled: !!busy,
+    onClick: generate
+  }, busy ? "Writing, about 30 seconds..." : "Rewrite with AI")))));
+}
+function MyBrandPage({
+  model,
+  igGraphStats,
+  igGraphMedia
+}) {
+  const [prof, setProf] = useState(undefined);
+  useEffect(() => {
+    brandFn({
+      action: "get"
+    }).then(j => setProf(j.profile)).catch(() => setProf(null));
+  }, []);
+  return React.createElement("div", null, React.createElement("style", null, BP_CSS), prof === undefined ? React.createElement("div", {
+    style: {
+      color: "#7f8f87"
+    }
+  }, "Loading...") : !prof ? React.createElement("div", {
+    className: "bp-card",
+    style: {
+      maxWidth: 560
+    }
+  }, React.createElement("h5", null, "Your brand page"), "Your team is preparing it. It will show here who you are on camera, your video series and what to film.") : React.createElement(BrandProfileView, {
+    model: model,
+    profile: prof,
+    igGraphStats: (igGraphStats || []).filter(a => a.model === model),
+    igGraphMedia: igGraphMedia
+  }));
+}
 const NAV_ADMIN = [{
   id: "dashboard",
   label: "Dashboard",
@@ -33793,6 +34528,10 @@ const NAV_ADMIN = [{
   label: "Bibles",
   icon: FileText
 }, {
+  id: "brands",
+  label: "Brands",
+  icon: Gem
+}, {
   id: "whatsnew",
   label: "OF News",
   icon: Megaphone
@@ -33821,6 +34560,10 @@ const NAV_CREATOR = [{
   id: "customs",
   label: "Custom Content",
   icon: Gift
+}, {
+  id: "brands",
+  label: "My Brand",
+  icon: Gem
 }, {
   id: "weeklytrends",
   label: "Trends",
@@ -37703,6 +38446,13 @@ function App() {
     record: models.find(mm => mm.name === restrictModel)
   }), currentView === "reelsorter" && isAdmin && React.createElement(ReelSorterPage, null), currentView === "titlegen" && isAdmin && React.createElement(TitleGeneratorPage, null), currentView === "acquisition" && isAdmin && React.createElement(AcquisitionPage, null), currentView === "knowledge" && isAdmin && React.createElement(KnowledgePage, null), currentView === "bibles" && isAdmin && React.createElement(BiblesPage, {
     models: agencyModels
+  }), currentView === "brands" && isAdmin && React.createElement(BrandsPage, {
+    igGraphStats: (igGraphStats || []).filter(a => agencyModels.some(m => m.name === a.model)),
+    igGraphMedia: igGraphMedia
+  }), currentView === "brands" && !isAdmin && React.createElement(MyBrandPage, {
+    model: restrictModel,
+    igGraphStats: igGraphStats,
+    igGraphMedia: igGraphMedia
   }), currentView === "weeklytrends" && isAdmin && React.createElement(TrendsHub, {
     models: agencyModels
   }), currentView === "weeklytrends" && !isAdmin && React.createElement(TrendsHub, {
@@ -37734,7 +38484,7 @@ function App() {
 }
 ReactDOM.createRoot(document.getElementById("root")).render(React.createElement(App));
 </script>
-<script type="text/babel" id="zion-version">1r2e1vh</script>
+<script type="text/babel" id="zion-version">1j7az9a</script>
 <script>
 (function () {
   var last = 0;
