@@ -20379,6 +20379,71 @@ function BrandsPage({ igGraphStats, igGraphMedia }) {
   );
 }
 
+// Model login "Bibles": the same page as the admin one, but only her own Creator Bible, Brand Bible and brand page.
+function MyBiblesPage({ model, agency, igGraphStats, igGraphMedia, initialTab }) {
+  const [tab, setTab] = useState(initialTab || "creator");
+  const [data, setData] = useState(null);
+  const [hasBrand, setHasBrand] = useState(null);
+  const [err, setErr] = useState("");
+  const [open, setOpen] = useState(null);
+  const load = () => {
+    setErr("");
+    brandBibleCall({ action: "mine" }).then(setData).catch((e) => setErr(e.message));
+    brandFn({ action: "get" }).then((j) => setHasBrand(!!j.profile)).catch(() => setHasBrand(false));
+  };
+  useEffect(load, []);
+  const rows = (data && data[tab]) || [];
+  const done = { creator: !!(data && data.creator.length), brand: !!(data && data.brand.length), brands: !!hasBrand };
+  const ready = { creator: !!data, brand: !!data, brands: hasBrand !== null };
+  const fillUrl = `${BRAND_BIBLE_URL}?lang=${agency === "US" ? "en" : "cz"}&name=${encodeURIComponent(model)}`;
+  return (
+    <div className="bx anim-card-in">
+      <div className="bx-stats">
+        {[["creator", "Creator Bible", "Who you are, for chatting"], ["brand", "Brand Bible", "Your branding answers"], ["brands", "My Brand", "Your brand page"]].map(([k, label, sub]) => (
+          <button key={k} className={`bx-stat tap ${tab === k ? "on" : ""}`} onClick={() => { setTab(k); setOpen(null); }}>
+            <div className="bx-stat-top"><span>{label}</span><em>{sub}</em></div>
+            <div className="bx-stat-num" style={{ fontSize: 22, color: !ready[k] ? undefined : done[k] ? "#39e673" : "#ffcf8a" }}>{!ready[k] ? "·" : done[k] ? "Done" : "Not yet"}</div>
+            <div className="bx-bar"><i style={{ width: done[k] ? "100%" : "0%" }} /></div>
+          </button>
+        ))}
+      </div>
+      {tab === "brands" ? <MyBrandPage model={model} igGraphStats={igGraphStats} igGraphMedia={igGraphMedia} /> : <>
+        {err && <div className="bibles-err">{err} <button className="tap" onClick={load}>Try again</button></div>}
+        {!data && !err && <div className="bibles-empty"><Loader2 size={16} className="animate-spin" /> Loading…</div>}
+        {data && rows.length === 0 && (
+          <div className="bx-empty">
+            <div className="bx-empty-mark"><FileText size={22} /></div>
+            <div className="bx-empty-title">{tab === "brand" ? "Your Brand Bible is not filled in yet" : "No Creator Bible yet"}</div>
+            <div className="bx-empty-sub">{tab === "brand" ? "About 15 minutes. Your team builds your brand from it." : "Your team adds it for you."}</div>
+            {tab === "brand" && <a className="bp-btn pri" href={fillUrl} target="_blank" rel="noopener noreferrer" style={{ marginTop: 14, display: "inline-block", padding: "10px 16px", borderRadius: 12, background: "#39e673", color: "#06110b", fontWeight: 700, fontSize: 14, textDecoration: "none" }}>Fill it in now</a>}
+          </div>
+        )}
+        <div className="bx-grid">
+          {rows.map((r, i) => {
+            const fill = bibleFill(r);
+            const pct = fill ? Math.round(fill.done / fill.total * 100) : null;
+            return (
+              <button key={r.id} className="bx-card tap" style={{ "--i": i }} onClick={() => setOpen(r)}>
+                <div className="bx-card-glow" />
+                <div className="bx-card-top">
+                  <div className="bx-ring" style={{ "--p": pct === null ? 100 : pct }}><div>{model.slice(0, 1).toUpperCase()}</div></div>
+                  <div className="bx-card-who">
+                    <div className="bx-card-name">{tab === "brand" ? "Your Brand Bible" : "Your Creator Bible"}</div>
+                    <div className="bx-card-meta">{agoText(r.created_at)}</div>
+                  </div>
+                  <ChevronRight size={16} className="bx-chev" />
+                </div>
+                {pct !== null && <div className="bx-tags"><span className="pct">{pct}% answered</span></div>}
+              </button>
+            );
+          })}
+        </div>
+        {open && <BibleDrawer row={open} kind={tab} onClose={() => setOpen(null)} />}
+      </>}
+    </div>
+  );
+}
+
 function MyBrandPage({ model, igGraphStats, igGraphMedia }) {
   const [prof, setProf] = useState(undefined);
   useEffect(() => { brandFn({ action: "get" }).then((j) => setProf(j.profile)).catch(() => setProf(null)); }, []);
@@ -20591,7 +20656,7 @@ const NAV_CREATOR = [
   { id: "calendar", label: "My Calendar", icon: Calendar },
   { id: "tasks", label: "My Tasks", icon: CheckSquare },
   { id: "customs", label: "Custom Content", icon: Gift },
-  { id: "brands", label: "My Brand", icon: Gem },
+  { id: "bibles", label: "Bibles", icon: FileText },
   { id: "weeklytrends", label: "Trends", icon: Flame },
   { id: "neo", label: "Neo", icon: Sparkles },
   { id: "whatsnew", label: "OF News", icon: Megaphone },
@@ -22355,7 +22420,7 @@ function App() {
             {(currentView === "bibles" || currentView === "brands") && isAdmin && <BiblesPage key={currentView} initialTab={currentView === "brands" ? "brands" : "brand"} models={agencyModels}
               brandsEl={<BrandsPage igGraphStats={(igGraphStats || []).filter((a) => agencyModels.some((m) => m.name === a.model))} igGraphMedia={igGraphMedia} />} />}
             {currentView === "checklists" && isAdmin && <ChecklistsPage />}
-            {currentView === "brands" && !isAdmin && <MyBrandPage model={restrictModel} igGraphStats={igGraphStats} igGraphMedia={igGraphMedia} />}
+            {(currentView === "bibles" || currentView === "brands") && !isAdmin && <MyBiblesPage key={currentView} initialTab={currentView === "brands" ? "brands" : "creator"} model={restrictModel} agency={session.agency} igGraphStats={igGraphStats} igGraphMedia={igGraphMedia} />}
             {currentView === "weeklytrends" && isAdmin && <TrendsHub models={agencyModels} />}
             {currentView === "weeklytrends" && !isAdmin && <TrendsHub creator={restrictModel} />}
             {currentView === "trending" && <CreatorTrending trends={trends} agency={session.agency} />}

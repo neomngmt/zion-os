@@ -34864,6 +34864,146 @@ function BrandsPage({
     onClick: generate
   }, busy ? "Writing, about 30 seconds..." : "Rewrite with AI")))));
 }
+function MyBiblesPage({
+  model,
+  agency,
+  igGraphStats,
+  igGraphMedia,
+  initialTab
+}) {
+  const [tab, setTab] = useState(initialTab || "creator");
+  const [data, setData] = useState(null);
+  const [hasBrand, setHasBrand] = useState(null);
+  const [err, setErr] = useState("");
+  const [open, setOpen] = useState(null);
+  const load = () => {
+    setErr("");
+    brandBibleCall({
+      action: "mine"
+    }).then(setData).catch(e => setErr(e.message));
+    brandFn({
+      action: "get"
+    }).then(j => setHasBrand(!!j.profile)).catch(() => setHasBrand(false));
+  };
+  useEffect(load, []);
+  const rows = data && data[tab] || [];
+  const done = {
+    creator: !!(data && data.creator.length),
+    brand: !!(data && data.brand.length),
+    brands: !!hasBrand
+  };
+  const ready = {
+    creator: !!data,
+    brand: !!data,
+    brands: hasBrand !== null
+  };
+  const fillUrl = `${BRAND_BIBLE_URL}?lang=${agency === "US" ? "en" : "cz"}&name=${encodeURIComponent(model)}`;
+  return React.createElement("div", {
+    className: "bx anim-card-in"
+  }, React.createElement("div", {
+    className: "bx-stats"
+  }, [["creator", "Creator Bible", "Who you are, for chatting"], ["brand", "Brand Bible", "Your branding answers"], ["brands", "My Brand", "Your brand page"]].map(([k, label, sub]) => React.createElement("button", {
+    key: k,
+    className: `bx-stat tap ${tab === k ? "on" : ""}`,
+    onClick: () => {
+      setTab(k);
+      setOpen(null);
+    }
+  }, React.createElement("div", {
+    className: "bx-stat-top"
+  }, React.createElement("span", null, label), React.createElement("em", null, sub)), React.createElement("div", {
+    className: "bx-stat-num",
+    style: {
+      fontSize: 22,
+      color: !ready[k] ? undefined : done[k] ? "#39e673" : "#ffcf8a"
+    }
+  }, !ready[k] ? "·" : done[k] ? "Done" : "Not yet"), React.createElement("div", {
+    className: "bx-bar"
+  }, React.createElement("i", {
+    style: {
+      width: done[k] ? "100%" : "0%"
+    }
+  }))))), tab === "brands" ? React.createElement(MyBrandPage, {
+    model: model,
+    igGraphStats: igGraphStats,
+    igGraphMedia: igGraphMedia
+  }) : React.createElement(React.Fragment, null, err && React.createElement("div", {
+    className: "bibles-err"
+  }, err, " ", React.createElement("button", {
+    className: "tap",
+    onClick: load
+  }, "Try again")), !data && !err && React.createElement("div", {
+    className: "bibles-empty"
+  }, React.createElement(Loader2, {
+    size: 16,
+    className: "animate-spin"
+  }), " Loading…"), data && rows.length === 0 && React.createElement("div", {
+    className: "bx-empty"
+  }, React.createElement("div", {
+    className: "bx-empty-mark"
+  }, React.createElement(FileText, {
+    size: 22
+  })), React.createElement("div", {
+    className: "bx-empty-title"
+  }, tab === "brand" ? "Your Brand Bible is not filled in yet" : "No Creator Bible yet"), React.createElement("div", {
+    className: "bx-empty-sub"
+  }, tab === "brand" ? "About 15 minutes. Your team builds your brand from it." : "Your team adds it for you."), tab === "brand" && React.createElement("a", {
+    className: "bp-btn pri",
+    href: fillUrl,
+    target: "_blank",
+    rel: "noopener noreferrer",
+    style: {
+      marginTop: 14,
+      display: "inline-block",
+      padding: "10px 16px",
+      borderRadius: 12,
+      background: "#39e673",
+      color: "#06110b",
+      fontWeight: 700,
+      fontSize: 14,
+      textDecoration: "none"
+    }
+  }, "Fill it in now")), React.createElement("div", {
+    className: "bx-grid"
+  }, rows.map((r, i) => {
+    const fill = bibleFill(r);
+    const pct = fill ? Math.round(fill.done / fill.total * 100) : null;
+    return React.createElement("button", {
+      key: r.id,
+      className: "bx-card tap",
+      style: {
+        "--i": i
+      },
+      onClick: () => setOpen(r)
+    }, React.createElement("div", {
+      className: "bx-card-glow"
+    }), React.createElement("div", {
+      className: "bx-card-top"
+    }, React.createElement("div", {
+      className: "bx-ring",
+      style: {
+        "--p": pct === null ? 100 : pct
+      }
+    }, React.createElement("div", null, model.slice(0, 1).toUpperCase())), React.createElement("div", {
+      className: "bx-card-who"
+    }, React.createElement("div", {
+      className: "bx-card-name"
+    }, tab === "brand" ? "Your Brand Bible" : "Your Creator Bible"), React.createElement("div", {
+      className: "bx-card-meta"
+    }, agoText(r.created_at))), React.createElement(ChevronRight, {
+      size: 16,
+      className: "bx-chev"
+    })), pct !== null && React.createElement("div", {
+      className: "bx-tags"
+    }, React.createElement("span", {
+      className: "pct"
+    }, pct, "% answered")));
+  })), open && React.createElement(BibleDrawer, {
+    row: open,
+    kind: tab,
+    onClose: () => setOpen(null)
+  })));
+}
 function MyBrandPage({
   model,
   igGraphStats,
@@ -35416,9 +35556,9 @@ const NAV_CREATOR = [{
   label: "Custom Content",
   icon: Gift
 }, {
-  id: "brands",
-  label: "My Brand",
-  icon: Gem
+  id: "bibles",
+  label: "Bibles",
+  icon: FileText
 }, {
   id: "weeklytrends",
   label: "Trends",
@@ -39480,8 +39620,11 @@ function App() {
       igGraphStats: (igGraphStats || []).filter(a => agencyModels.some(m => m.name === a.model)),
       igGraphMedia: igGraphMedia
     })
-  }), currentView === "checklists" && isAdmin && React.createElement(ChecklistsPage, null), currentView === "brands" && !isAdmin && React.createElement(MyBrandPage, {
+  }), currentView === "checklists" && isAdmin && React.createElement(ChecklistsPage, null), (currentView === "bibles" || currentView === "brands") && !isAdmin && React.createElement(MyBiblesPage, {
+    key: currentView,
+    initialTab: currentView === "brands" ? "brands" : "creator",
     model: restrictModel,
+    agency: session.agency,
     igGraphStats: igGraphStats,
     igGraphMedia: igGraphMedia
   }), currentView === "weeklytrends" && isAdmin && React.createElement(TrendsHub, {
@@ -39515,7 +39658,7 @@ function App() {
 }
 ReactDOM.createRoot(document.getElementById("root")).render(React.createElement(App));
 </script>
-<script type="text/babel" id="zion-version">42pvqa</script>
+<script type="text/babel" id="zion-version">1i8e3nm</script>
 <script>
 (function () {
   var last = 0;
