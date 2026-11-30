@@ -18604,11 +18604,14 @@ function BiblesPage({ models }) {
   const [err, setErr] = useState("");
   const [open, setOpen] = useState(null);
   const [copied, setCopied] = useState("");
-  const load = () => { setErr(""); brandBibleCall({ action: "list" }).then(setData).catch((e) => setErr(e.message)); };
+  // brand pages we made on the Brands page (without her questionnaire) count as a done brand too
+  const [made, setMade] = useState([]);
+  const load = () => { setErr(""); brandBibleCall({ action: "list" }).then(setData).catch((e) => setErr(e.message)); brandFn({ action: "list" }).then((j) => setMade((j.models || []).filter((m) => m.has_profile).map((m) => m.name))).catch(() => {}); };
   useEffect(load, []);
   const list = (k) => ((data && data[k]) || []);
   const rows = list(tab);
-  const filledFor = (k) => new Set(list(k).map((r) => r.model).filter(Boolean));
+  const filledFor = (k) => new Set([...list(k).map((r) => r.model).filter(Boolean), ...(k === "brand" ? made.filter((n) => (models || []).some((m) => m.name === n)) : [])]);
+  const madeOnly = tab === "brand" ? made.filter((n) => (models || []).some((m) => m.name === n) && !list("brand").some((r) => r.model === n)) : [];
   const missing = (models || []).filter((m) => !filledFor(tab).has(m.name)).map((m) => m.name);
   const copy = (key, txt) => { try { navigator.clipboard.writeText(txt); setCopied(key); setTimeout(() => setCopied(""), 1500); } catch (e) {} };
   const link = tab === "brand" ? BRAND_BIBLE_URL : CREATOR_BIBLE_URL;
@@ -18640,7 +18643,7 @@ function BiblesPage({ models }) {
         </div>
       )}
 
-      {data && rows.length === 0 && (
+      {data && rows.length === 0 && madeOnly.length === 0 && (
         <div className="bx-empty">
           <div className="bx-empty-mark"><FileText size={22} /></div>
           <div className="bx-empty-title">No {tab === "brand" ? "Brand" : "Creator"} Bibles yet</div>
@@ -18649,6 +18652,15 @@ function BiblesPage({ models }) {
       )}
 
       <div className="bx-grid">
+        {madeOnly.map((n, i) => (
+          <div key={`made-${n}`} className="bx-card" style={{ "--i": i, cursor: "default" }}>
+            <div className="bx-card-glow" />
+            <div className="bx-card-top">
+              <div className="bx-ring" style={{ "--p": 100 }}><div>{n.slice(0, 1).toUpperCase()}</div></div>
+              <div className="bx-card-who"><div className="bx-card-name">{n}</div><div className="bx-card-meta">Brand made by us, on the Brands page</div></div>
+            </div>
+          </div>
+        ))}
         {rows.map((r, i) => {
           const who = r.model || r.name;
           const fill = bibleFill(r);

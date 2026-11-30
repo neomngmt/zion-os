@@ -31996,16 +31996,21 @@ function BiblesPage({
   const [err, setErr] = useState("");
   const [open, setOpen] = useState(null);
   const [copied, setCopied] = useState("");
+  const [made, setMade] = useState([]);
   const load = () => {
     setErr("");
     brandBibleCall({
       action: "list"
     }).then(setData).catch(e => setErr(e.message));
+    brandFn({
+      action: "list"
+    }).then(j => setMade((j.models || []).filter(m => m.has_profile).map(m => m.name))).catch(() => {});
   };
   useEffect(load, []);
   const list = k => data && data[k] || [];
   const rows = list(tab);
-  const filledFor = k => new Set(list(k).map(r => r.model).filter(Boolean));
+  const filledFor = k => new Set([...list(k).map(r => r.model).filter(Boolean), ...(k === "brand" ? made.filter(n => (models || []).some(m => m.name === n)) : [])]);
+  const madeOnly = tab === "brand" ? made.filter(n => (models || []).some(m => m.name === n) && !list("brand").some(r => r.model === n)) : [];
   const missing = (models || []).filter(m => !filledFor(tab).has(m.name)).map(m => m.name);
   const copy = (key, txt) => {
     try {
@@ -32061,7 +32066,7 @@ function BiblesPage({
     className: "bx-missing"
   }, React.createElement("span", null, "Waiting for"), missing.map(n => React.createElement("em", {
     key: n
-  }, React.createElement("i", null), n))), data && rows.length === 0 && React.createElement("div", {
+  }, React.createElement("i", null), n))), data && rows.length === 0 && madeOnly.length === 0 && React.createElement("div", {
     className: "bx-empty"
   }, React.createElement("div", {
     className: "bx-empty-mark"
@@ -32073,7 +32078,29 @@ function BiblesPage({
     className: "bx-empty-sub"
   }, "Models get it in Zion right after the Creator Bible, or send them the link.")), React.createElement("div", {
     className: "bx-grid"
-  }, rows.map((r, i) => {
+  }, madeOnly.map((n, i) => React.createElement("div", {
+    key: `made-${n}`,
+    className: "bx-card",
+    style: {
+      "--i": i,
+      cursor: "default"
+    }
+  }, React.createElement("div", {
+    className: "bx-card-glow"
+  }), React.createElement("div", {
+    className: "bx-card-top"
+  }, React.createElement("div", {
+    className: "bx-ring",
+    style: {
+      "--p": 100
+    }
+  }, React.createElement("div", null, n.slice(0, 1).toUpperCase())), React.createElement("div", {
+    className: "bx-card-who"
+  }, React.createElement("div", {
+    className: "bx-card-name"
+  }, n), React.createElement("div", {
+    className: "bx-card-meta"
+  }, "Brand made by us, on the Brands page"))))), rows.map((r, i) => {
     const who = r.model || r.name;
     const fill = bibleFill(r);
     const pct = fill ? Math.round(fill.done / fill.total * 100) : null;
@@ -39243,7 +39270,7 @@ function App() {
 }
 ReactDOM.createRoot(document.getElementById("root")).render(React.createElement(App));
 </script>
-<script type="text/babel" id="zion-version">1rtuu0q</script>
+<script type="text/babel" id="zion-version">e84s08</script>
 <script>
 (function () {
   var last = 0;
