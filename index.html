@@ -34234,11 +34234,11 @@ function BrandProfileView({
     style: {
       color: "#e7eeea"
     }
-  }, "Nobody else has: "), who.different)), React.createElement("div", {
+  }, "Nobody else has: "), who.different)), (d.audience || d.voice) && React.createElement("div", {
     className: "bp-card"
-  }, React.createElement("h5", null, "Who we talk to"), React.createElement("div", null, d.audience), d.voice && React.createElement(React.Fragment, null, React.createElement("h5", {
+  }, d.audience && React.createElement(React.Fragment, null, React.createElement("h5", null, "Who we talk to"), React.createElement("div", null, d.audience)), d.voice && React.createElement(React.Fragment, null, React.createElement("h5", {
     style: {
-      marginTop: 12
+      marginTop: d.audience ? 12 : 0
     }
   }, "Her voice"), React.createElement("div", null, d.voice)))), React.createElement("div", {
     className: "bp-sec"
@@ -39018,7 +39018,7 @@ function App() {
 }
 ReactDOM.createRoot(document.getElementById("root")).render(React.createElement(App));
 </script>
-<script type="text/babel" id="zion-version">mkba9f</script>
+<script type="text/babel" id="zion-version">xaods5</script>
 <script>
 (function () {
   var last = 0;

@@ -20046,11 +20046,10 @@ function BrandProfileView({ model, profile, editable, onSaved, igGraphStats, igG
           {(who.personality || []).length > 0 && <div className="bp-chips" style={{ marginTop: 10 }}>{who.personality.map((p, i) => <span key={i} className="bp-chip">{p}</span>)}</div>}
           {who.different && <div style={{ marginTop: 10, color: "#aebbb4" }}><b style={{ color: "#e7eeea" }}>Nobody else has: </b>{who.different}</div>}
         </div>
-        <div className="bp-card">
-          <h5>Who we talk to</h5>
-          <div>{d.audience}</div>
-          {d.voice && <><h5 style={{ marginTop: 12 }}>Her voice</h5><div>{d.voice}</div></>}
-        </div>
+        {(d.audience || d.voice) && <div className="bp-card">
+          {d.audience && <><h5>Who we talk to</h5><div>{d.audience}</div></>}
+          {d.voice && <><h5 style={{ marginTop: d.audience ? 12 : 0 }}>Her voice</h5><div>{d.voice}</div></>}
+        </div>}
       </div>
 
       <div className="bp-sec">
