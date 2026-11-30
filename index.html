@@ -15781,6 +15781,55 @@ function ModelDrawerStats({
     className: "fs-14 font-bold c-text"
   }, v))));
 }
+function MDCreatorBible({
+  bio,
+  onChange,
+  inp
+}) {
+  const [edit, setEdit] = useState(false);
+  const sections = bio.trim() ? bibleSections({
+    content: bio
+  }) : [];
+  return React.createElement("div", null, !edit && sections.length > 0 && React.createElement("div", {
+    className: "mdcb"
+  }, React.createElement("style", null, `.mdcb{ display:grid; gap:12px; max-height:520px; overflow-y:auto; padding-right:4px; }
+.mdcb h5{ font-family:'JetBrains Mono',monospace; font-size:10px; letter-spacing:.14em; text-transform:uppercase; color:#39e673; margin:4px 0 6px; }
+.mdcb-it{ display:grid; grid-template-columns:minmax(110px,38%) 1fr; gap:10px; padding:6px 0; border-top:1px solid rgba(255,255,255,.06); font-size:13px; line-height:1.45; }
+.mdcb-it:first-of-type{ border-top:none; }
+.mdcb-q{ color:#8fa39a; }
+.mdcb-a{ color:#e3ebe6; white-space:pre-line; word-break:break-word; }
+.mdcb-it.empty .mdcb-a{ color:#55635c; }
+@media (max-width:520px){ .mdcb-it{ grid-template-columns:1fr; gap:2px; } }`), sections.map((sec, i) => React.createElement("div", {
+    key: i
+  }, sec.title && React.createElement("h5", null, sec.title), sec.items.map((it, k) => React.createElement("div", {
+    key: k,
+    className: `mdcb-it${String(it.a).trim() ? "" : " empty"}`
+  }, React.createElement("div", {
+    className: "mdcb-q"
+  }, it.q || ""), React.createElement("div", {
+    className: "mdcb-a"
+  }, String(it.a).trim() || "No answer")))))), (edit || !sections.length) && React.createElement("textarea", {
+    className: `${inp} mono`,
+    value: bio,
+    onChange: e => onChange(e.target.value),
+    rows: edit ? 14 : 7,
+    placeholder: "Her Creator Bible answers land here by themselves. You can also paste them in."
+  }), bio.trim() && React.createElement("button", {
+    type: "button",
+    onClick: () => setEdit(!edit),
+    style: {
+      marginTop: 10,
+      fontSize: 12,
+      fontWeight: 600,
+      color: "#a3b1aa",
+      background: "transparent",
+      border: "1px solid rgba(255,255,255,.12)",
+      borderRadius: 9,
+      padding: "6px 12px",
+      cursor: "pointer"
+    }
+  }, edit ? "Done editing" : "Edit the text"));
+}
 function ModelDetail({
   model,
   onClose,
@@ -16113,12 +16162,10 @@ function ModelDetail({
     style: {
       color: model.bioReceivedAt ? "#39e673" : undefined
     }
-  }, model.bioReceivedAt ? `received ${fmtDay(toISO(new Date(model.bioReceivedAt)))}` : "not received yet")), React.createElement("textarea", {
-    className: `${inp} mono`,
-    value: form.bio || "",
-    onChange: e => set("bio", e.target.value),
-    rows: 7,
-    placeholder: "Her Creator Bible answers land here by themselves. You can also paste them in."
+  }, model.bioReceivedAt ? `received ${fmtDay(toISO(new Date(model.bioReceivedAt)))}` : "not received yet")), React.createElement(MDCreatorBible, {
+    bio: form.bio || "",
+    onChange: v => set("bio", v),
+    inp: inp
   })), React.createElement("section", {
     className: "md-sec",
     style: {
@@ -35749,12 +35796,27 @@ function ChatStyleField({
   const [st, setSt] = useState(null);
   const [busy, setBusy] = useState("");
   const [err, setErr] = useState("");
+  const bibleEmoji = ((String(model.bio || "").match(/(?:Oblíbený emoji|Favorite emoji)[^:\n]*:\**[ \t]*([^\n]*)/i) || [])[1] || "").replace(/\*+/g, "").trim();
+  const [fromBible, setFromBible] = useState(false);
   useEffect(() => {
     translateFn({
       action: "style_get",
       model: model.name
-    }).then(j => setSt(j.style)).catch(() => setSt({
-      emojis: "",
+    }).then(j => {
+      const st0 = j.style || {
+        emojis: "",
+        samples: "",
+        plain: false
+      };
+      if (!st0.emojis && bibleEmoji) {
+        setFromBible(true);
+        setSt({
+          ...st0,
+          emojis: bibleEmoji
+        });
+      } else setSt(st0);
+    }).catch(() => setSt({
+      emojis: bibleEmoji,
       samples: "",
       plain: false
     }));
@@ -35899,7 +35961,7 @@ function ChatStyleField({
     style: {
       color: "#ff8a7a"
     }
-  }, err) : React.createElement("p", null, "The translator only uses these emojis and swaps any other one. Same link for every model, the VA picks her on the page."));
+  }, err) : React.createElement("p", null, fromBible ? "Emojis taken from her Creator Bible. " : "", "The translator only uses these emojis and swaps any other one. Same link for every model, the VA picks her on the page."));
 }
 function InflowwKeyField({
   model,
@@ -39727,7 +39789,7 @@ function App() {
 }
 ReactDOM.createRoot(document.getElementById("root")).render(React.createElement(App));
 </script>
-<script type="text/babel" id="zion-version">17aqu9y</script>
+<script type="text/babel" id="zion-version">13ht0os</script>
 <script>
 (function () {
   var last = 0;

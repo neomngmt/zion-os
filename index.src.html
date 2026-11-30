@@ -9144,6 +9144,46 @@ function ModelDrawerStats({ model, igGraphStats, inflowwDailyStats }) {
   );
 }
 
+// Model Manager: her Creator Bible readable by sections (same view as the Bibles page), raw text editable behind a toggle
+function MDCreatorBible({ bio, onChange, inp }) {
+  const [edit, setEdit] = useState(false);
+  const sections = bio.trim() ? bibleSections({ content: bio }) : [];
+  return (
+    <div>
+      {!edit && sections.length > 0 && (
+        <div className="mdcb">
+          <style>{`.mdcb{ display:grid; gap:12px; max-height:520px; overflow-y:auto; padding-right:4px; }
+.mdcb h5{ font-family:'JetBrains Mono',monospace; font-size:10px; letter-spacing:.14em; text-transform:uppercase; color:#39e673; margin:4px 0 6px; }
+.mdcb-it{ display:grid; grid-template-columns:minmax(110px,38%) 1fr; gap:10px; padding:6px 0; border-top:1px solid rgba(255,255,255,.06); font-size:13px; line-height:1.45; }
+.mdcb-it:first-of-type{ border-top:none; }
+.mdcb-q{ color:#8fa39a; }
+.mdcb-a{ color:#e3ebe6; white-space:pre-line; word-break:break-word; }
+.mdcb-it.empty .mdcb-a{ color:#55635c; }
+@media (max-width:520px){ .mdcb-it{ grid-template-columns:1fr; gap:2px; } }`}</style>
+          {sections.map((sec, i) => (
+            <div key={i}>
+              {sec.title && <h5>{sec.title}</h5>}
+              {sec.items.map((it, k) => (
+                <div key={k} className={`mdcb-it${String(it.a).trim() ? "" : " empty"}`}>
+                  <div className="mdcb-q">{it.q || ""}</div>
+                  <div className="mdcb-a">{String(it.a).trim() || "No answer"}</div>
+                </div>
+              ))}
+            </div>
+          ))}
+        </div>
+      )}
+      {(edit || !sections.length) && (
+        <textarea className={`${inp} mono`} value={bio} onChange={(e) => onChange(e.target.value)} rows={edit ? 14 : 7}
+          placeholder="Her Creator Bible answers land here by themselves. You can also paste them in." />
+      )}
+      {bio.trim() && (
+        <button type="button" onClick={() => setEdit(!edit)} style={{ marginTop: 10, fontSize: 12, fontWeight: 600, color: "#a3b1aa", background: "transparent", border: "1px solid rgba(255,255,255,.12)", borderRadius: 9, padding: "6px 12px", cursor: "pointer" }}>{edit ? "Done editing" : "Edit the text"}</button>
+      )}
+    </div>
+  );
+}
+
 function ModelDetail({ model, onClose, onSave, onSetPin, onToggleAlwaysOnboard, models, persistModels, igAccounts, onIgAccountSynced, igGraphStats, inflowwDailyStats }) {
   const [form, setForm] = useState(model);
   useEffect(() => setForm(model), [model]);
@@ -9319,8 +9359,7 @@ function ModelDetail({ model, onClose, onSave, onSetPin, onToggleAlwaysOnboard, 
             <h4><Pencil size={13} />Creator Bible
               <em style={{ color: model.bioReceivedAt ? "#39e673" : undefined }}>{model.bioReceivedAt ? `received ${fmtDay(toISO(new Date(model.bioReceivedAt)))}` : "not received yet"}</em>
             </h4>
-            <textarea className={`${inp} mono`} value={form.bio || ""} onChange={(e) => set("bio", e.target.value)} rows={7}
-              placeholder="Her Creator Bible answers land here by themselves. You can also paste them in." />
+            <MDCreatorBible bio={form.bio || ""} onChange={(v) => set("bio", v)} inp={inp} />
           </section>
 
           <section className="md-sec" style={{ "--i": 5 }}>
@@ -20780,7 +20819,13 @@ function ChatStyleField({ model }) {
   const [st, setSt] = useState(null);
   const [busy, setBusy] = useState("");
   const [err, setErr] = useState("");
-  useEffect(() => { translateFn({ action: "style_get", model: model.name }).then((j) => setSt(j.style)).catch(() => setSt({ emojis: "", samples: "", plain: false })); }, [model.name]);
+  // no emojis saved yet: start from her Creator Bible answer (Oblíbený emoji / Favorite emoji)
+  const bibleEmoji = ((String(model.bio || "").match(/(?:Oblíbený emoji|Favorite emoji)[^:\n]*:\**[ \t]*([^\n]*)/i) || [])[1] || "").replace(/\*+/g, "").trim();
+  const [fromBible, setFromBible] = useState(false);
+  useEffect(() => { translateFn({ action: "style_get", model: model.name }).then((j) => {
+    const st0 = j.style || { emojis: "", samples: "", plain: false };
+    if (!st0.emojis && bibleEmoji) { setFromBible(true); setSt({ ...st0, emojis: bibleEmoji }); } else setSt(st0);
+  }).catch(() => setSt({ emojis: bibleEmoji, samples: "", plain: false })); }, [model.name]);
   const save = async () => {
     setBusy("save"); setErr("");
     try { const j = await translateFn({ action: "style_save", model: model.name, ...st }); setSt({ ...st, ...j.style }); zionToast(`${model.name}'s chat style saved`); } catch (e) { setErr(e.message); }
@@ -20811,7 +20856,7 @@ function ChatStyleField({ model }) {
         <button type="button" onClick={save} disabled={!!busy} style={{ padding: "9px 14px", borderRadius: 12, fontWeight: 600, fontSize: 13, color: "#06110b", background: "#39e673", border: "none", cursor: "pointer" }}>{busy === "save" ? "Saving..." : "Save style"}</button>
         <button type="button" onClick={copyLink} disabled={!!busy} style={{ padding: "9px 14px", borderRadius: 12, fontWeight: 600, fontSize: 13, color: "#d9e2dd", background: "transparent", border: "1px solid rgba(255,255,255,.14)", cursor: "pointer" }}>{busy === "link" ? "..." : "Copy translator link for the VA"}</button>
       </div>
-      {err ? <p style={{ color: "#ff8a7a" }}>{err}</p> : <p>The translator only uses these emojis and swaps any other one. Same link for every model, the VA picks her on the page.</p>}
+      {err ? <p style={{ color: "#ff8a7a" }}>{err}</p> : <p>{fromBible ? "Emojis taken from her Creator Bible. " : ""}The translator only uses these emojis and swaps any other one. Same link for every model, the VA picks her on the page.</p>}
     </div>
   );
 }
