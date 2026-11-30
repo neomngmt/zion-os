@@ -34508,6 +34508,36 @@ async function checklistFn(body) {
   return j;
 }
 const CL_LINK = key => `https://zionbyneo.com/checklist/?k=${key}`;
+function clCopy(text) {
+  let ok = false;
+  try {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.setAttribute("readonly", "");
+    ta.style.cssText = "position:fixed;top:0;left:0;opacity:0;font-size:16px;";
+    document.body.appendChild(ta);
+    ta.focus();
+    ta.select();
+    ta.setSelectionRange(0, text.length);
+    ok = document.execCommand("copy");
+    document.body.removeChild(ta);
+  } catch (e) {}
+  if (!ok && navigator.clipboard) {
+    navigator.clipboard.writeText(text).then(() => zionToast("Link copied"), () => window.prompt("Copy the link:", text));
+    return;
+  }
+  if (ok) zionToast("Link copied");else window.prompt("Copy the link:", text);
+}
+function clShare(title, text) {
+  if (navigator.share) {
+    navigator.share({
+      title,
+      url: text
+    }).catch(() => {});
+    return;
+  }
+  clCopy(text);
+}
 const CL_CSS = `
 .cl-card{ border-radius:18px; padding:18px; background:rgba(255,255,255,.035); border:1px solid rgba(255,255,255,.08); }
 .cl-lab{ display:block; font-family:'JetBrains Mono',monospace; font-size:10px; letter-spacing:.12em; text-transform:uppercase; color:#7f8f87; margin:12px 0 5px; }
@@ -34585,14 +34615,8 @@ function ChecklistsPage() {
   useEffect(() => {
     load();
   }, [load]);
-  const copy = async key => {
-    try {
-      await navigator.clipboard.writeText(CL_LINK(key));
-      zionToast("Link copied");
-    } catch (e) {
-      window.prompt("Copy the link:", CL_LINK(key));
-    }
-  };
+  const copy = key => clCopy(CL_LINK(key));
+  const [made, setMade] = useState(null);
   const makeDraft = async () => {
     setBusy("draft");
     setErr("");
@@ -34627,8 +34651,11 @@ function ChecklistsPage() {
         notify,
         items: draftT.items
       });
-      await copy(j.key);
-      zionToast("Checklist created, link copied. Send it to " + (forName || "the person"));
+      setMade({
+        key: j.key,
+        title: draftT.title,
+        forName
+      });
       setDraftT(null);
       setPrompt("");
       setForName("");
@@ -34657,7 +34684,59 @@ function ChecklistsPage() {
       color: "#7f8f87",
       marginBottom: 14
     }
-  }, "Dictate or write your tasks, the AI turns them into a clean checklist, you send the link. You get a Telegram message when tasks are ticked. You can also just tell Neo."), React.createElement("div", {
+  }, "Dictate or write your tasks, the AI turns them into a clean checklist, you send the link. You get a Telegram message when tasks are ticked. You can also just tell Neo."), made && React.createElement("div", {
+    className: "cl-card",
+    style: {
+      marginBottom: 16,
+      borderColor: "rgba(57,230,115,.45)",
+      background: "rgba(57,230,115,.07)"
+    }
+  }, React.createElement("div", {
+    style: {
+      fontWeight: 700,
+      color: "#fff"
+    }
+  }, "✓ \"", made.title, "\" is ready. Send this link", made.forName ? ` to ${made.forName}` : "", ":"), React.createElement("div", {
+    className: "mono",
+    style: {
+      marginTop: 8,
+      padding: "10px 12px",
+      borderRadius: 10,
+      background: "#0b100d",
+      color: "#cfe9d8",
+      fontSize: 13,
+      wordBreak: "break-all",
+      userSelect: "all",
+      WebkitUserSelect: "all"
+    }
+  }, CL_LINK(made.key)), React.createElement("div", {
+    style: {
+      display: "flex",
+      gap: 8,
+      flexWrap: "wrap",
+      marginTop: 10
+    }
+  }, React.createElement("button", {
+    className: "cl-btn pri",
+    onClick: () => clCopy(CL_LINK(made.key))
+  }, "Copy link"), React.createElement("button", {
+    className: "cl-btn",
+    onClick: () => clShare(made.title, CL_LINK(made.key))
+  }, "Share"), React.createElement("a", {
+    className: "cl-btn",
+    href: CL_LINK(made.key),
+    target: "_blank",
+    rel: "noopener noreferrer",
+    style: {
+      textDecoration: "none"
+    }
+  }, "Open"), React.createElement("button", {
+    className: "cl-btn",
+    style: {
+      marginLeft: "auto"
+    },
+    onClick: () => setMade(null)
+  }, "Close"))), React.createElement("div", {
     className: "cl-card"
   }, !draftT ? React.createElement(React.Fragment, null, React.createElement("div", {
     style: {
@@ -34800,7 +34879,7 @@ function ChecklistsPage() {
     },
     disabled: !!busy || !draftT.items.some(it => it.text.trim()),
     onClick: create
-  }, busy === "create" ? "Creating…" : "Create and copy the link"))), err && React.createElement("div", {
+  }, busy === "create" ? "Creating…" : "Create the checklist"))), err && React.createElement("div", {
     style: {
       color: "#ff8a7a",
       fontSize: 13,
@@ -34858,7 +34937,10 @@ function ChecklistsPage() {
     }, React.createElement("button", {
       className: "cl-btn",
       onClick: () => copy(c.key)
-    }, "Copy link"), React.createElement("a", {
+    }, "Copy link"), React.createElement("button", {
+      className: "cl-btn",
+      onClick: () => clShare(c.title, CL_LINK(c.key))
+    }, "Share"), React.createElement("a", {
       className: "cl-btn",
       href: CL_LINK(c.key),
       target: "_blank",
@@ -38902,7 +38984,7 @@ function App() {
 }
 ReactDOM.createRoot(document.getElementById("root")).render(React.createElement(App));
 </script>
-<script type="text/babel" id="zion-version">13n99jr</script>
+<script type="text/babel" id="zion-version">tf3d3h</script>
 <script>
 (function () {
   var last = 0;
