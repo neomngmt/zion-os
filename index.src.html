@@ -9274,6 +9274,7 @@ function ModelDetail({ model, onClose, onSave, onSetPin, onToggleAlwaysOnboard, 
               <p>{(model.agency || "CZ") === "US" ? "US revenue comes from Infloww: paste the API key from her chatting agency below." : "Revenue comes in from Famee by itself, nothing to connect here."}</p>
             </div>
             {(model.agency || "CZ") === "US" && <InflowwKeyField model={model} onLinked={(id) => set("inflowwCreatorIdPaid", id)} />}
+            {(model.agency || "CZ") !== "US" && <ChatStyleField model={model} />}
           </section>
 
           <section className="md-sec" style={{ "--i": 3 }}>
@@ -18657,7 +18658,6 @@ function BibleDrawer({ row, kind, onClose }) {
 
 function BiblesPage({ models, brandsEl, initialTab }) {
   const [tab, setTab] = useState(initialTab || "brand");
-  const [brandSel, setBrandSel] = useState("");
   const [data, setData] = useState(null);
   const [err, setErr] = useState("");
   const [open, setOpen] = useState(null);
@@ -18692,7 +18692,7 @@ function BiblesPage({ models, brandsEl, initialTab }) {
         </button>
       </div>
 
-      {tab === "brands" ? (brandsEl ? React.cloneElement(brandsEl, { key: brandSel || "all", initialModel: brandSel }) : null) : <>
+      {tab === "brands" ? brandsEl : <>
       {err && <div className="bibles-err">{err} <button className="tap" onClick={load}>Try again</button></div>}
       {!data && !err && <div className="bibles-empty"><Loader2 size={16} className="animate-spin" /> Loading…</div>}
 
@@ -18713,14 +18713,13 @@ function BiblesPage({ models, brandsEl, initialTab }) {
 
       <div className="bx-grid">
         {madeOnly.map((n, i) => (
-          <button key={`made-${n}`} className="bx-card tap" style={{ "--i": i }} onClick={() => { setBrandSel(n); setTab("brands"); }}>
+          <div key={`made-${n}`} className="bx-card" style={{ "--i": i, cursor: "default" }}>
             <div className="bx-card-glow" />
             <div className="bx-card-top">
               <div className="bx-ring" style={{ "--p": 100 }}><div>{n.slice(0, 1).toUpperCase()}</div></div>
-              <div className="bx-card-who"><div className="bx-card-name">{n}</div><div className="bx-card-meta">Brand made by us, tap to open</div></div>
-              <ChevronRight size={16} className="bx-chev" />
+              <div className="bx-card-who"><div className="bx-card-name">{n}</div><div className="bx-card-meta">Brand made by us, on the Brands page</div></div>
             </div>
-          </button>
+          </div>
         ))}
         {rows.map((r, i) => {
           const who = r.model || r.name;
@@ -20314,9 +20313,9 @@ function BrandProfileView({ model, profile, editable, onSaved, igGraphStats, igG
   );
 }
 
-function BrandsPage({ igGraphStats, igGraphMedia, initialModel }) {
+function BrandsPage({ igGraphStats, igGraphMedia }) {
   const [list, setList] = useState(null);
-  const [sel, setSel] = useState(initialModel || "");
+  const [sel, setSel] = useState("");
   const [prof, setProf] = useState(undefined);
   const [busy, setBusy] = useState("");
   const [err, setErr] = useState("");
@@ -20664,6 +20663,57 @@ async function inflowwKeyFn(body) {
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(j.error || `HTTP ${r.status}`);
   return j;
+}
+// Model Manager: her chat style for the VA script translator (zionbyneo.com/translate). Stored server side in
+// private_kv chat_style:<model> by the translate function: her emoji set, no-diacritics switch, real messages.
+async function translateFn(body) {
+  const r = await fetch(`${SUPABASE_URL}/functions/v1/translate`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}`, "x-zion-token": neoLiveTok() },
+    body: JSON.stringify(body),
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || j.error) throw new Error(j.error || `HTTP ${r.status}`);
+  return j;
+}
+function ChatStyleField({ model }) {
+  const [st, setSt] = useState(null);
+  const [busy, setBusy] = useState("");
+  const [err, setErr] = useState("");
+  useEffect(() => { translateFn({ action: "style_get", model: model.name }).then((j) => setSt(j.style)).catch(() => setSt({ emojis: "", samples: "", plain: false })); }, [model.name]);
+  const save = async () => {
+    setBusy("save"); setErr("");
+    try { const j = await translateFn({ action: "style_save", model: model.name, ...st }); setSt({ ...st, ...j.style }); zionToast(`${model.name}'s chat style saved`); } catch (e) { setErr(e.message); }
+    setBusy("");
+  };
+  const copyLink = async () => {
+    setBusy("link"); setErr("");
+    try {
+      const j = await translateFn({ action: "link" });
+      let ok = false;
+      try { await navigator.clipboard.writeText(j.url); ok = true; } catch (e) {}
+      if (!ok && navigator.share) { try { await navigator.share({ url: j.url }); ok = true; } catch (e) {} }
+      zionToast(ok ? "Translator link copied, send it to the VA" : j.url);
+    } catch (e) { setErr(e.message); }
+    setBusy("");
+  };
+  const box = { width: "100%", fontSize: 16, padding: "10px 12px", borderRadius: 12, background: "#0b100d", color: "#d9e2dd", border: "1px solid rgba(255,255,255,.12)" };
+  if (!st) return null;
+  return (
+    <div className="md-f">
+      <label>Chat style for the VA translator</label>
+      <input value={st.emojis} onChange={(e) => setSt({ ...st, emojis: e.target.value })} placeholder="Her emojis, e.g. 😏🥵💦🙈" style={{ ...box, letterSpacing: 2 }} />
+      <label style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 10, fontSize: 13, color: "#c9d3ce", textTransform: "none", letterSpacing: 0, fontFamily: "inherit" }}>
+        <input type="checkbox" checked={!!st.plain} onChange={(e) => setSt({ ...st, plain: e.target.checked })} /> She writes without háčky and čárky
+      </label>
+      <textarea value={st.samples} onChange={(e) => setSt({ ...st, samples: e.target.value })} rows={5} placeholder="Paste her real chat messages or a mock conversation, so the translator copies how she writes" style={{ ...box, marginTop: 10, resize: "vertical", lineHeight: 1.5 }} />
+      <div style={{ display: "flex", gap: 8, marginTop: 10, flexWrap: "wrap" }}>
+        <button type="button" onClick={save} disabled={!!busy} style={{ padding: "9px 14px", borderRadius: 12, fontWeight: 600, fontSize: 13, color: "#06110b", background: "#39e673", border: "none", cursor: "pointer" }}>{busy === "save" ? "Saving..." : "Save style"}</button>
+        <button type="button" onClick={copyLink} disabled={!!busy} style={{ padding: "9px 14px", borderRadius: 12, fontWeight: 600, fontSize: 13, color: "#d9e2dd", background: "transparent", border: "1px solid rgba(255,255,255,.14)", cursor: "pointer" }}>{busy === "link" ? "..." : "Copy translator link for the VA"}</button>
+      </div>
+      {err ? <p style={{ color: "#ff8a7a" }}>{err}</p> : <p>The translator only uses these emojis and swaps any other one. Same link for every model, the VA picks her on the page.</p>}
+    </div>
+  );
 }
 function InflowwKeyField({ model, onLinked }) {
   const [st, setSt] = useState(null);

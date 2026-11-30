@@ -16024,6 +16024,8 @@ function ModelDetail({
   }), React.createElement("p", null, (model.agency || "CZ") === "US" ? "US revenue comes from Infloww: paste the API key from her chatting agency below." : "Revenue comes in from Famee by itself, nothing to connect here.")), (model.agency || "CZ") === "US" && React.createElement(InflowwKeyField, {
     model: model,
     onLinked: id => set("inflowwCreatorIdPaid", id)
+  }), (model.agency || "CZ") !== "US" && React.createElement(ChatStyleField, {
+    model: model
   })), React.createElement("section", {
     className: "md-sec",
     style: {
@@ -32062,7 +32064,6 @@ function BiblesPage({
   initialTab
 }) {
   const [tab, setTab] = useState(initialTab || "brand");
-  const [brandSel, setBrandSel] = useState("");
   const [data, setData] = useState(null);
   const [err, setErr] = useState("");
   const [open, setOpen] = useState(null);
@@ -32124,10 +32125,7 @@ function BiblesPage({
     className: "bx-link-row"
   }, React.createElement(Link2, {
     size: 16
-  }), " ", copied === "link" ? "Copied ✓" : "Copy link"))), tab === "brands" ? brandsEl ? React.cloneElement(brandsEl, {
-    key: brandSel || "all",
-    initialModel: brandSel
-  }) : null : React.createElement(React.Fragment, null, err && React.createElement("div", {
+  }), " ", copied === "link" ? "Copied ✓" : "Copy link"))), tab === "brands" ? brandsEl : React.createElement(React.Fragment, null, err && React.createElement("div", {
     className: "bibles-err"
   }, err, " ", React.createElement("button", {
     className: "tap",
@@ -32153,15 +32151,12 @@ function BiblesPage({
     className: "bx-empty-sub"
   }, "Models get it in Zion right after the Creator Bible, or send them the link.")), React.createElement("div", {
     className: "bx-grid"
-  }, madeOnly.map((n, i) => React.createElement("button", {
+  }, madeOnly.map((n, i) => React.createElement("div", {
     key: `made-${n}`,
-    className: "bx-card tap",
+    className: "bx-card",
     style: {
-      "--i": i
-    },
-    onClick: () => {
-      setBrandSel(n);
-      setTab("brands");
+      "--i": i,
+      cursor: "default"
     }
   }, React.createElement("div", {
     className: "bx-card-glow"
@@ -32178,10 +32173,7 @@ function BiblesPage({
     className: "bx-card-name"
   }, n), React.createElement("div", {
     className: "bx-card-meta"
-  }, "Brand made by us, tap to open")), React.createElement(ChevronRight, {
-    size: 16,
-    className: "bx-chev"
-  })))), rows.map((r, i) => {
+  }, "Brand made by us, on the Brands page"))))), rows.map((r, i) => {
     const who = r.model || r.name;
     const fill = bibleFill(r);
     const pct = fill ? Math.round(fill.done / fill.total * 100) : null;
@@ -34729,11 +34721,10 @@ function BrandProfileView({
 }
 function BrandsPage({
   igGraphStats,
-  igGraphMedia,
-  initialModel
+  igGraphMedia
 }) {
   const [list, setList] = useState(null);
-  const [sel, setSel] = useState(initialModel || "");
+  const [sel, setSel] = useState("");
   const [prof, setProf] = useState(undefined);
   const [busy, setBusy] = useState("");
   const [err, setErr] = useState("");
@@ -35527,6 +35518,179 @@ async function inflowwKeyFn(body) {
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(j.error || `HTTP ${r.status}`);
   return j;
+}
+async function translateFn(body) {
+  const r = await fetch(`${SUPABASE_URL}/functions/v1/translate`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      apikey: SUPABASE_ANON_KEY,
+      Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+      "x-zion-token": neoLiveTok()
+    },
+    body: JSON.stringify(body)
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || j.error) throw new Error(j.error || `HTTP ${r.status}`);
+  return j;
+}
+function ChatStyleField({
+  model
+}) {
+  const [st, setSt] = useState(null);
+  const [busy, setBusy] = useState("");
+  const [err, setErr] = useState("");
+  useEffect(() => {
+    translateFn({
+      action: "style_get",
+      model: model.name
+    }).then(j => setSt(j.style)).catch(() => setSt({
+      emojis: "",
+      samples: "",
+      plain: false
+    }));
+  }, [model.name]);
+  const save = async () => {
+    setBusy("save");
+    setErr("");
+    try {
+      const j = await translateFn({
+        action: "style_save",
+        model: model.name,
+        ...st
+      });
+      setSt({
+        ...st,
+        ...j.style
+      });
+      zionToast(`${model.name}'s chat style saved`);
+    } catch (e) {
+      setErr(e.message);
+    }
+    setBusy("");
+  };
+  const copyLink = async () => {
+    setBusy("link");
+    setErr("");
+    try {
+      const j = await translateFn({
+        action: "link"
+      });
+      let ok = false;
+      try {
+        await navigator.clipboard.writeText(j.url);
+        ok = true;
+      } catch (e) {}
+      if (!ok && navigator.share) {
+        try {
+          await navigator.share({
+            url: j.url
+          });
+          ok = true;
+        } catch (e) {}
+      }
+      zionToast(ok ? "Translator link copied, send it to the VA" : j.url);
+    } catch (e) {
+      setErr(e.message);
+    }
+    setBusy("");
+  };
+  const box = {
+    width: "100%",
+    fontSize: 16,
+    padding: "10px 12px",
+    borderRadius: 12,
+    background: "#0b100d",
+    color: "#d9e2dd",
+    border: "1px solid rgba(255,255,255,.12)"
+  };
+  if (!st) return null;
+  return React.createElement("div", {
+    className: "md-f"
+  }, React.createElement("label", null, "Chat style for the VA translator"), React.createElement("input", {
+    value: st.emojis,
+    onChange: e => setSt({
+      ...st,
+      emojis: e.target.value
+    }),
+    placeholder: "Her emojis, e.g. 😏🥵💦🙈",
+    style: {
+      ...box,
+      letterSpacing: 2
+    }
+  }), React.createElement("label", {
+    style: {
+      display: "flex",
+      alignItems: "center",
+      gap: 8,
+      marginTop: 10,
+      fontSize: 13,
+      color: "#c9d3ce",
+      textTransform: "none",
+      letterSpacing: 0,
+      fontFamily: "inherit"
+    }
+  }, React.createElement("input", {
+    type: "checkbox",
+    checked: !!st.plain,
+    onChange: e => setSt({
+      ...st,
+      plain: e.target.checked
+    })
+  }), " She writes without háčky and čárky"), React.createElement("textarea", {
+    value: st.samples,
+    onChange: e => setSt({
+      ...st,
+      samples: e.target.value
+    }),
+    rows: 5,
+    placeholder: "Paste her real chat messages or a mock conversation, so the translator copies how she writes",
+    style: {
+      ...box,
+      marginTop: 10,
+      resize: "vertical",
+      lineHeight: 1.5
+    }
+  }), React.createElement("div", {
+    style: {
+      display: "flex",
+      gap: 8,
+      marginTop: 10,
+      flexWrap: "wrap"
+    }
+  }, React.createElement("button", {
+    type: "button",
+    onClick: save,
+    disabled: !!busy,
+    style: {
+      padding: "9px 14px",
+      borderRadius: 12,
+      fontWeight: 600,
+      fontSize: 13,
+      color: "#06110b",
+      background: "#39e673",
+      border: "none",
+      cursor: "pointer"
+    }
+  }, busy === "save" ? "Saving..." : "Save style"), React.createElement("button", {
+    type: "button",
+    onClick: copyLink,
+    disabled: !!busy,
+    style: {
+      padding: "9px 14px",
+      borderRadius: 12,
+      fontWeight: 600,
+      fontSize: 13,
+      color: "#d9e2dd",
+      background: "transparent",
+      border: "1px solid rgba(255,255,255,.14)",
+      cursor: "pointer"
+    }
+  }, busy === "link" ? "..." : "Copy translator link for the VA")), err ? React.createElement("p", {
+    style: {
+      color: "#ff8a7a"
+    }
+  }, err) : React.createElement("p", null, "The translator only uses these emojis and swaps any other one. Same link for every model, the VA picks her on the page."));
 }
 function InflowwKeyField({
   model,
@@ -39351,7 +39515,7 @@ function App() {
 }
 ReactDOM.createRoot(document.getElementById("root")).render(React.createElement(App));
 </script>
-<script type="text/babel" id="zion-version">1c5mnb6</script>
+<script type="text/babel" id="zion-version">42pvqa</script>
 <script>
 (function () {
   var last = 0;
