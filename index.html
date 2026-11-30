@@ -31449,7 +31449,9 @@ function CreatorMoney({
     className: "fs-10 c-faint font-mono mt-2"
   }, "Revenue credited to each chatter, last 30 days."))));
 }
-function CreatorOnboardingCard() {
+function CreatorOnboardingCard({
+  model
+}) {
   const [ob, setOb] = useState(null);
   const lsGet = k => {
     try {
@@ -31467,33 +31469,22 @@ function CreatorOnboardingCard() {
   const [pop, setPop] = useState(false);
   useEffect(() => {
     onboardingFn({
-      action: "mine"
+      action: "mine",
+      model
     }).then(j => {
       const o = j.onboarding || null;
       setOb(o);
       if (!o) return;
-      const who = (() => {
-        try {
-          return JSON.parse(localStorage.getItem("agencyos_session") || "{}").name || "";
-        } catch (e) {
-          return "";
-        }
-      })();
+      const who = model || "";
       setHidden(lsGet(`zionObHidden:${who}`) === "1");
       if (lsGet(`zionObSeen:${who}`) !== "1") {
         setPop(true);
         lsSet(`zionObSeen:${who}`, "1");
       }
     }).catch(() => {});
-  }, []);
+  }, [model]);
   if (!ob || !ob.items || !ob.items.length) return null;
-  const who = (() => {
-    try {
-      return JSON.parse(localStorage.getItem("agencyos_session") || "{}").name || "";
-    } catch (e) {
-      return "";
-    }
-  })();
+  const who = model || "";
   const cs = ob.lang === "cs";
   const pct = Math.round(ob.done / Math.max(1, ob.total) * 100);
   const next = ob.items.find(i => !i.ok);
@@ -31719,7 +31710,9 @@ function CreatorDashboard({
   if (!latest) {
     return React.createElement("div", {
       className: "creator-glow-scope"
-    }, React.createElement(CreatorOnboardingCard, null), React.createElement(CreatorMoney, {
+    }, React.createElement(CreatorOnboardingCard, {
+      model: restrictModel
+    }), React.createElement(CreatorMoney, {
       model: restrictModel,
       record: modelRecord,
       rows: inflowwDailyStats
@@ -31735,7 +31728,9 @@ function CreatorDashboard({
   }
   return React.createElement("div", {
     className: "creator-glow-scope"
-  }, React.createElement(CreatorOnboardingCard, null), React.createElement(CreatorMoney, {
+  }, React.createElement(CreatorOnboardingCard, {
+    model: restrictModel
+  }), React.createElement(CreatorMoney, {
     model: restrictModel,
     record: modelRecord,
     rows: inflowwDailyStats
@@ -34950,10 +34945,12 @@ function MyBiblesPage({
   const load = () => {
     setErr("");
     brandBibleCall({
-      action: "mine"
+      action: "mine",
+      model
     }).then(setData).catch(e => setErr(e.message));
     brandFn({
-      action: "get"
+      action: "get",
+      model
     }).then(j => setHasBrand(!!j.profile)).catch(() => setHasBrand(false));
   };
   useEffect(load, []);
@@ -35083,9 +35080,10 @@ function MyBrandPage({
   const [prof, setProf] = useState(undefined);
   useEffect(() => {
     brandFn({
-      action: "get"
+      action: "get",
+      model
     }).then(j => setProf(j.profile)).catch(() => setProf(null));
-  }, []);
+  }, [model]);
   return React.createElement("div", null, React.createElement("style", null, BP_CSS), prof === undefined ? React.createElement("div", {
     style: {
       color: "#7f8f87"
@@ -39729,7 +39727,7 @@ function App() {
 }
 ReactDOM.createRoot(document.getElementById("root")).render(React.createElement(App));
 </script>
-<script type="text/babel" id="zion-version">1wy7bs1</script>
+<script type="text/babel" id="zion-version">17aqu9y</script>
 <script>
 (function () {
   var last = 0;

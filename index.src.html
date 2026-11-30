@@ -18308,22 +18308,22 @@ function CreatorMoney({ model, record, rows, children }) {
 }
 
 // Her onboarding progress on the model dashboard (read only). Hidden once the owner finishes her onboarding.
-function CreatorOnboardingCard() {
+function CreatorOnboardingCard({ model }) {
   const [ob, setOb] = useState(null);
   // per model on this device: the popup shows once, the card can be hidden (a small strip stays to bring it back)
   const lsGet = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
   const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
   const [hidden, setHidden] = useState(false);
   const [pop, setPop] = useState(false);
-  useEffect(() => { onboardingFn({ action: "mine" }).then((j) => {
+  useEffect(() => { onboardingFn({ action: "mine", model }).then((j) => {
     const o = j.onboarding || null; setOb(o);
     if (!o) return;
-    const who = (() => { try { return (JSON.parse(localStorage.getItem("agencyos_session") || "{}")).name || ""; } catch (e) { return ""; } })();
+    const who = model || "";
     setHidden(lsGet(`zionObHidden:${who}`) === "1");
     if (lsGet(`zionObSeen:${who}`) !== "1") { setPop(true); lsSet(`zionObSeen:${who}`, "1"); }
-  }).catch(() => {}); }, []);
+  }).catch(() => {}); }, [model]);
   if (!ob || !ob.items || !ob.items.length) return null;
-  const who = (() => { try { return (JSON.parse(localStorage.getItem("agencyos_session") || "{}")).name || ""; } catch (e) { return ""; } })();
+  const who = model || "";
   const cs = ob.lang === "cs";
   const pct = Math.round((ob.done / Math.max(1, ob.total)) * 100);
   const next = ob.items.find((i) => !i.ok);
@@ -18470,7 +18470,7 @@ function CreatorDashboard({ onOpenIg, stats, tasks, restrictModel, onNavigate, b
   if (!latest) {
     return (
       <div className="creator-glow-scope">
-        <CreatorOnboardingCard />
+        <CreatorOnboardingCard model={restrictModel} />
         <CreatorMoney model={restrictModel} record={modelRecord} rows={inflowwDailyStats}>{inflowwSectionEmbedded}</CreatorMoney>
         <ShootHomeCard onOpen={onOpenIg} />
         <OopsieSection restrictModel={restrictModel} />
@@ -18481,7 +18481,7 @@ function CreatorDashboard({ onOpenIg, stats, tasks, restrictModel, onNavigate, b
 
   return (
     <div className="creator-glow-scope">
-      <CreatorOnboardingCard />
+      <CreatorOnboardingCard model={restrictModel} />
       <CreatorMoney model={restrictModel} record={modelRecord} rows={inflowwDailyStats}>{inflowwSectionEmbedded}</CreatorMoney>
       <ShootHomeCard onOpen={onOpenIg} />
       <OopsieSection restrictModel={restrictModel} />
@@ -20423,8 +20423,8 @@ function MyBiblesPage({ model, agency, igGraphStats, igGraphMedia, initialTab })
   const [open, setOpen] = useState(null);
   const load = () => {
     setErr("");
-    brandBibleCall({ action: "mine" }).then(setData).catch((e) => setErr(e.message));
-    brandFn({ action: "get" }).then((j) => setHasBrand(!!j.profile)).catch(() => setHasBrand(false));
+    brandBibleCall({ action: "mine", model }).then(setData).catch((e) => setErr(e.message));
+    brandFn({ action: "get", model }).then((j) => setHasBrand(!!j.profile)).catch(() => setHasBrand(false));
   };
   useEffect(load, []);
   const rows = (data && data[tab]) || [];
@@ -20481,7 +20481,7 @@ function MyBiblesPage({ model, agency, igGraphStats, igGraphMedia, initialTab })
 
 function MyBrandPage({ model, igGraphStats, igGraphMedia }) {
   const [prof, setProf] = useState(undefined);
-  useEffect(() => { brandFn({ action: "get" }).then((j) => setProf(j.profile)).catch(() => setProf(null)); }, []);
+  useEffect(() => { brandFn({ action: "get", model }).then((j) => setProf(j.profile)).catch(() => setProf(null)); }, [model]);
   return (
     <div>
       <style>{BP_CSS}</style>
