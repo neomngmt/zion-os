@@ -123,10 +123,31 @@ $("go").addEventListener("click", async () => {
   busy = true; update(); $("err").textContent = "";
   $("out").classList.add("empty"); $("out").textContent = "Translating…"; $("copy").disabled = true;
   try {
-    const j = await call({ action: "translate", model: pick, text: $("src").value });
-    $("out").classList.remove("empty"); $("out").textContent = j.text;
+    // the words stream in as they are written; the cleaned full text replaces them at the end
+    const r = await fetch(FN, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ k, action: "translate", stream: true, model: pick, text: $("src").value }) });
+    if (!r.ok || !(r.headers.get("content-type") || "").includes("event-stream")) {
+      const j = await r.json().catch(() => ({})); throw new Error(j.error || "Something went wrong, try again.");
+    }
+    const reader = r.body.getReader(), dec = new TextDecoder();
+    let buf = "", live = "", final = null;
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buf += dec.decode(value, { stream: true });
+      let i;
+      while ((i = buf.indexOf("\n\n")) >= 0) {
+        const line = buf.slice(0, i); buf = buf.slice(i + 2);
+        if (!line.startsWith("data: ")) continue;
+        let o; try { o = JSON.parse(line.slice(6)); } catch (e) { continue; }
+        if (o.error) throw new Error(o.error);
+        if (o.t) { if (!live) $("out").classList.remove("empty"); live += o.t; $("out").textContent = live.replace(/^\s+/, ""); }
+        if (o.done) final = o;
+      }
+    }
+    if (!final) throw new Error("The translation stopped halfway, try again.");
+    $("out").classList.remove("empty"); $("out").textContent = final.text;
     $("copy").disabled = false; $("copy").textContent = "Copy"; $("copy").classList.remove("ok");
-    $("emo").textContent = j.emojis && j.emojis.length ? `Her emojis: ${j.emojis.join(" ")}` : "";
+    $("emo").textContent = final.emojis && final.emojis.length ? `Her emojis: ${final.emojis.join(" ")}` : "";
   } catch (e) {
     $("out").textContent = "The translation shows up here."; $("err").textContent = e.message;
   }
