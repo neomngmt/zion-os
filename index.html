@@ -31451,13 +31451,49 @@ function CreatorMoney({
 }
 function CreatorOnboardingCard() {
   const [ob, setOb] = useState(null);
-  const [openList, setOpenList] = useState(true);
+  const lsGet = k => {
+    try {
+      return localStorage.getItem(k);
+    } catch (e) {
+      return null;
+    }
+  };
+  const lsSet = (k, v) => {
+    try {
+      localStorage.setItem(k, v);
+    } catch (e) {}
+  };
+  const [hidden, setHidden] = useState(false);
+  const [pop, setPop] = useState(false);
   useEffect(() => {
     onboardingFn({
       action: "mine"
-    }).then(j => setOb(j.onboarding || null)).catch(() => {});
+    }).then(j => {
+      const o = j.onboarding || null;
+      setOb(o);
+      if (!o) return;
+      const who = (() => {
+        try {
+          return JSON.parse(localStorage.getItem("agencyos_session") || "{}").name || "";
+        } catch (e) {
+          return "";
+        }
+      })();
+      setHidden(lsGet(`zionObHidden:${who}`) === "1");
+      if (lsGet(`zionObSeen:${who}`) !== "1") {
+        setPop(true);
+        lsSet(`zionObSeen:${who}`, "1");
+      }
+    }).catch(() => {});
   }, []);
   if (!ob || !ob.items || !ob.items.length) return null;
+  const who = (() => {
+    try {
+      return JSON.parse(localStorage.getItem("agencyos_session") || "{}").name || "";
+    } catch (e) {
+      return "";
+    }
+  })();
   const cs = ob.lang === "cs";
   const pct = Math.round(ob.done / Math.max(1, ob.total) * 100);
   const next = ob.items.find(i => !i.ok);
@@ -31465,9 +31501,11 @@ function CreatorOnboardingCard() {
     day: "numeric",
     month: cs ? "numeric" : "short"
   });
-  return React.createElement("div", {
-    className: "cob mb-6"
-  }, React.createElement("style", null, `
+  const hide = v => {
+    setHidden(v);
+    lsSet(`zionObHidden:${who}`, v ? "1" : "0");
+  };
+  const css = `
 .cob{ border-radius:20px; padding:18px; background:linear-gradient(160deg, rgba(57,230,115,.09), rgba(57,230,115,.02) 60%), #0c120f; border:1px solid rgba(57,230,115,.22); }
 .cob-top{ display:flex; align-items:center; gap:14px; }
 .cob-ring{ --p:0; width:64px; height:64px; flex-shrink:0; border-radius:50%; background:conic-gradient(#39e673 calc(var(--p)*1%), rgba(255,255,255,.08) 0); display:flex; align-items:center; justify-content:center; }
@@ -31482,8 +31520,21 @@ function CreatorOnboardingCard() {
 .cob-dot{ width:20px; height:20px; border-radius:7px; border:2px solid rgba(255,255,255,.22); display:flex; align-items:center; justify-content:center; color:#06110b; }
 .cob-it.ok .cob-dot{ background:#39e673; border-color:#39e673; }
 .cob-due{ font-family:'JetBrains Mono',monospace; font-size:10px; color:#8fa39a; }
-.cob-tog{ margin-top:10px; background:none; border:none; color:#39e673; font-size:13px; font-weight:700; cursor:pointer; padding:0; }
-`), React.createElement("div", {
+.cob-row{ display:flex; gap:8px; margin-top:12px; }
+.cob-btn{ padding:9px 14px; border-radius:12px; font-size:13px; font-weight:700; border:1px solid rgba(255,255,255,.14); background:transparent; color:#dfe8e3; cursor:pointer; }
+.cob-btn.pri{ background:#39e673; border-color:#39e673; color:#06110b; }
+.cob-mini{ width:100%; display:flex; align-items:center; gap:10px; padding:10px 14px; border-radius:14px; border:1px solid rgba(57,230,115,.22); background:#0c120f; color:#dfe8e3; font-size:13px; font-weight:700; cursor:pointer; text-align:left; }
+.cob-mini .bar{ flex:1; height:6px; border-radius:4px; background:rgba(255,255,255,.08); overflow:hidden; }
+.cob-mini .bar > i{ display:block; height:100%; background:#39e673; border-radius:4px; }
+.cob-veil{ position:fixed; inset:0; z-index:70; background:rgba(0,0,0,.65); display:flex; align-items:flex-end; justify-content:center; }
+@media (min-width:700px){ .cob-veil{ align-items:center; padding:20px; } }
+.cob-veil .cob{ width:100%; max-width:520px; max-height:88vh; overflow-y:auto; border-radius:22px 22px 0 0; padding-bottom:calc(18px + env(safe-area-inset-bottom)); }
+@media (min-width:700px){ .cob-veil .cob{ border-radius:22px; } }
+`;
+  const body = inPop => React.createElement("div", {
+    className: "cob",
+    onClick: e => e.stopPropagation()
+  }, React.createElement("div", {
     className: "cob-top"
   }, React.createElement("div", {
     className: "cob-ring",
@@ -31496,9 +31547,9 @@ function CreatorOnboardingCard() {
     className: "cob-eb"
   }, cs ? "Start spolupráce" : "Getting started"), React.createElement("div", {
     className: "cob-title"
-  }, cs ? `Hotovo ${ob.done} z ${ob.total}` : `${ob.done} of ${ob.total} done`), next && React.createElement("div", {
+  }, inPop ? cs ? "Vítej v Zionu 💚" : "Welcome to Zion 💚" : cs ? `Hotovo ${ob.done} z ${ob.total}` : `${ob.done} of ${ob.total} done`), React.createElement("div", {
     className: "cob-sub"
-  }, cs ? "Další krok: " : "Next: ", next.text))), openList && React.createElement("div", {
+  }, inPop ? cs ? "Tohle všechno spolu teď nastavíme. Postup uvidíš tady na dashboardu." : "This is what we set up together now. You see the progress here on your dashboard." : next ? `${cs ? "Další krok: " : "Next: "}${next.text}` : ""))), React.createElement("div", {
     className: "cob-list"
   }, ob.items.map(it => React.createElement("div", {
     key: it.id,
@@ -31510,10 +31561,30 @@ function CreatorOnboardingCard() {
     strokeWidth: 3
   })), React.createElement("span", null, it.text), React.createElement("span", {
     className: "cob-due"
-  }, !it.ok && it.due_at ? fmt(it.due_at) : "")))), React.createElement("button", {
-    className: "cob-tog",
-    onClick: () => setOpenList(!openList)
-  }, openList ? cs ? "Skrýt seznam" : "Hide the list" : cs ? "Ukázat celý seznam" : "Show the whole list"));
+  }, !it.ok && it.due_at ? fmt(it.due_at) : "")))), React.createElement("div", {
+    className: "cob-row"
+  }, inPop ? React.createElement("button", {
+    className: "cob-btn pri",
+    onClick: () => setPop(false)
+  }, cs ? "Jdeme na to" : "Let's go") : React.createElement("button", {
+    className: "cob-btn",
+    onClick: () => hide(true)
+  }, cs ? "Skrýt" : "Hide")));
+  return React.createElement("div", {
+    className: "mb-6"
+  }, React.createElement("style", null, css), pop && ReactDOM.createPortal(React.createElement("div", {
+    className: "cob-veil",
+    onClick: () => setPop(false)
+  }, body(true)), document.body), hidden ? React.createElement("button", {
+    className: "cob-mini",
+    onClick: () => hide(false)
+  }, React.createElement("span", null, cs ? "Start spolupráce" : "Getting started"), React.createElement("span", {
+    className: "bar"
+  }, React.createElement("i", {
+    style: {
+      width: `${pct}%`
+    }
+  })), React.createElement("span", null, pct, "% · ", cs ? "Ukázat" : "Show")) : body(false));
 }
 function CreatorDashboard({
   onOpenIg,
@@ -39658,7 +39729,7 @@ function App() {
 }
 ReactDOM.createRoot(document.getElementById("root")).render(React.createElement(App));
 </script>
-<script type="text/babel" id="zion-version">1i8e3nm</script>
+<script type="text/babel" id="zion-version">1wy7bs1</script>
 <script>
 (function () {
   var last = 0;
