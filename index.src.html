@@ -18281,8 +18281,8 @@ function CreatorMoney({ model, record, rows, children }) {
                 <span className="cm-num" style={{ wordBreak: "break-word" }}>{topFan.topFanAllTime.name}</span>
               </div>
               <div className="fs-14 font-extrabold mt-1" style={{ color: "var(--c)" }}>{money(topFan.topFanAllTime.net)} spent</div>
-              <div className="fs-12 c-muted mt-1">{topFan.topFanAllTime.count} purchases{topFan.topFanAllTime.first ? `, since ${new Date(topFan.topFanAllTime.first).toLocaleDateString(undefined, { day: "numeric", month: "short" })}` : ""}</div>
-              <div className="fs-10 c-faint font-mono mt-2">Counted from the start of your sales with us{topFan.partial ? " (very long history, may be incomplete)" : ""}.</div>
+              <div className="fs-12 c-muted mt-1">{topFan.topFanAllTime.count} purchase{topFan.topFanAllTime.count === 1 ? "" : "s"}{topFan.topFanAllTime.first ? `, since ${new Date(topFan.topFanAllTime.first).toLocaleDateString(undefined, { day: "numeric", month: "short" })}` : ""}</div>
+              <div className="fs-10 c-faint font-mono mt-2">Counted from your whole OnlyFans history{topFan.partial ? " (very long history, may be incomplete)" : ""}.</div>
             </div>
           )}
 
