@@ -34583,42 +34583,6 @@ function ChecklistsPage() {
       setErr(e.message);
     }
   }, []);
-  const recRef = useRef(null);
-  const [rec, setRec] = useState(false);
-  const toggleDictate = () => {
-    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SR) {
-      zionToast("Dictation is not supported here, use the mic on your keyboard");
-      return;
-    }
-    if (rec && recRef.current) {
-      recRef.current.stop();
-      return;
-    }
-    const r = new SR();
-    recRef.current = r;
-    r.lang = lang === "en" ? "en-US" : "cs-CZ";
-    r.continuous = true;
-    r.interimResults = false;
-    r.onresult = e => {
-      let t = "";
-      for (let i = e.resultIndex; i < e.results.length; i++) if (e.results[i].isFinal) t += e.results[i][0].transcript;
-      if (t.trim()) setPrompt(p => (p ? p.replace(/\s*$/, " ") : "") + t.trim());
-    };
-    r.onend = () => setRec(false);
-    r.onerror = () => setRec(false);
-    try {
-      r.start();
-      setRec(true);
-    } catch (e) {
-      setRec(false);
-    }
-  };
-  useEffect(() => () => {
-    try {
-      recRef.current && recRef.current.stop();
-    } catch (e) {}
-  }, []);
   useEffect(() => {
     load();
   }, [load]);
@@ -34691,7 +34655,7 @@ function ChecklistsPage() {
       color: "#7f8f87",
       marginBottom: 14
     }
-  }, "Dictate or write your tasks, the AI turns them into a clean checklist, you send the link. You get a Telegram message when tasks are ticked. You can also just tell Neo."), made && React.createElement("div", {
+  }, "Write your tasks (or use the mic on your keyboard), the AI turns them into a clean checklist, you send the link. You get a Telegram message when tasks are ticked. You can also just tell Neo."), made && React.createElement("div", {
     className: "cl-card",
     style: {
       marginBottom: 16,
@@ -34745,24 +34709,9 @@ function ChecklistsPage() {
     onClick: () => setMade(null)
   }, "Close"))), React.createElement("div", {
     className: "cl-card"
-  }, !draftT ? React.createElement(React.Fragment, null, React.createElement("div", {
-    style: {
-      display: "flex",
-      justifyContent: "space-between",
-      alignItems: "flex-end",
-      gap: 10
-    }
-  }, React.createElement("label", {
+  }, !draftT ? React.createElement(React.Fragment, null, React.createElement("label", {
     className: "cl-lab"
-  }, "Your tasks, write or dictate them (the AI only cleans them up, adds nothing)"), React.createElement("button", {
-    className: "cl-btn",
-    onClick: toggleDictate,
-    style: rec ? {
-      background: "#ff5a4f",
-      borderColor: "#ff5a4f",
-      color: "#fff"
-    } : {}
-  }, rec ? "● Stop" : "🎙 Dictate")), React.createElement("textarea", {
+  }, "Your tasks, write them or use the mic on your keyboard (the AI only cleans them up, adds nothing)"), React.createElement("textarea", {
     className: "cl-in",
     rows: 7,
     value: prompt,
@@ -38991,7 +38940,7 @@ function App() {
 }
 ReactDOM.createRoot(document.getElementById("root")).render(React.createElement(App));
 </script>
-<script type="text/babel" id="zion-version">uktgki</script>
+<script type="text/babel" id="zion-version">1tx7720</script>
 <script>
 (function () {
   var last = 0;
