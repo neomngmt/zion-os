@@ -35,11 +35,13 @@
   .item.busy { opacity:.6; pointer-events:none; }
   .done-banner { display:none; margin-top:20px; padding:18px; border-radius:16px; text-align:center; background:linear-gradient(150deg,rgba(57,230,115,.18),rgba(18,179,76,.05)); border:1px solid rgba(57,230,115,.4); font-weight:700; }
   .done-banner.on { display:block; }
+  .back { display:inline-block; margin-bottom:14px; padding:8px 14px; border-radius:12px; border:1px solid var(--line); background:var(--card); color:var(--text); text-decoration:none; font-size:14px; font-weight:600; }
   .err { margin-top:40px; text-align:center; color:var(--muted); }
 </style>
 </head>
 <body>
 <div class="wrap">
+  <a class="back" id="back" href="/" style="display:none">← Zion</a>
   <div class="brand"><svg viewBox="0 0 24 24" fill="none"><path d="M12 1L23 12L12 23L1 12Z" stroke="#39e673" stroke-width="1.6"/><path d="M12 7L17 12L12 17L7 12Z" fill="#39e673"/></svg>Zion · Checklist</div>
   <h1 id="title">…</h1>
   <div class="for" id="for"></div>
@@ -57,6 +59,11 @@ const T = {
   en: { for: (n) => `For: ${n}`, count: (a, b) => `${a} of ${b} done`, all: "🎉 All done, thank you! The owner got a message.", hint: "Tap a task when it is done.", err: "This link does not work. Ask for a new one.", fail: "Could not save, try again." },
 };
 let data = null, L = T.cs;
+// opened from the Zion app (home screen app has no browser back button): show a way back
+if (new URLSearchParams(location.search).get("from") === "zion" || window.navigator.standalone || (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches)) {
+  const b = document.getElementById("back"); b.style.display = "inline-block";
+  b.addEventListener("click", (e) => { if (history.length > 1) { e.preventDefault(); history.back(); } });
+}
 const esc = (s) => String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 const call = (body) => fetch(FN, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).then((r) => r.json().then((j) => { if (!r.ok || j.error) throw new Error(j.error || r.status); return j; }));
 function render() {

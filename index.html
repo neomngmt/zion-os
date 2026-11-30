@@ -34509,24 +34509,31 @@ async function checklistFn(body) {
 }
 const CL_LINK = key => `https://zionbyneo.com/checklist/?k=${key}`;
 function clCopy(text) {
-  let ok = false;
-  try {
-    const ta = document.createElement("textarea");
-    ta.value = text;
-    ta.setAttribute("readonly", "");
-    ta.style.cssText = "position:fixed;top:0;left:0;opacity:0;font-size:16px;";
-    document.body.appendChild(ta);
-    ta.focus();
-    ta.select();
-    ta.setSelectionRange(0, text.length);
-    ok = document.execCommand("copy");
-    document.body.removeChild(ta);
-  } catch (e) {}
-  if (!ok && navigator.clipboard) {
-    navigator.clipboard.writeText(text).then(() => zionToast("Link copied"), () => window.prompt("Copy the link:", text));
+  const fallback = () => {
+    let ok = false;
+    try {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.contentEditable = "true";
+      ta.readOnly = false;
+      ta.style.cssText = "position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;font-size:16px;";
+      document.body.appendChild(ta);
+      const range = document.createRange();
+      range.selectNodeContents(ta);
+      const sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(range);
+      ta.setSelectionRange(0, text.length);
+      ok = document.execCommand("copy");
+      document.body.removeChild(ta);
+    } catch (e) {}
+    if (ok) zionToast("Link copied");else window.prompt("Copy the link:", text);
+  };
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(text).then(() => zionToast("Link copied"), fallback);
     return;
   }
-  if (ok) zionToast("Link copied");else window.prompt("Copy the link:", text);
+  fallback();
 }
 function clShare(title, text) {
   if (navigator.share) {
@@ -34724,7 +34731,7 @@ function ChecklistsPage() {
     onClick: () => clShare(made.title, CL_LINK(made.key))
   }, "Share"), React.createElement("a", {
     className: "cl-btn",
-    href: CL_LINK(made.key),
+    href: CL_LINK(made.key) + "&from=zion",
     target: "_blank",
     rel: "noopener noreferrer",
     style: {
@@ -34942,7 +34949,7 @@ function ChecklistsPage() {
       onClick: () => clShare(c.title, CL_LINK(c.key))
     }, "Share"), React.createElement("a", {
       className: "cl-btn",
-      href: CL_LINK(c.key),
+      href: CL_LINK(c.key) + "&from=zion",
       target: "_blank",
       rel: "noopener noreferrer",
       style: {
@@ -38984,7 +38991,7 @@ function App() {
 }
 ReactDOM.createRoot(document.getElementById("root")).render(React.createElement(App));
 </script>
-<script type="text/babel" id="zion-version">tf3d3h</script>
+<script type="text/babel" id="zion-version">uktgki</script>
 <script>
 (function () {
   var last = 0;

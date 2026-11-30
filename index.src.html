@@ -20187,15 +20187,24 @@ async function checklistFn(body) {
 const CL_LINK = (key) => `https://zionbyneo.com/checklist/?k=${key}`;
 // copy that works on iPhone too: a hidden text field + execCommand right inside the tap, the clipboard API as backup
 function clCopy(text) {
-  let ok = false;
-  try {
-    const ta = document.createElement("textarea");
-    ta.value = text; ta.setAttribute("readonly", ""); ta.style.cssText = "position:fixed;top:0;left:0;opacity:0;font-size:16px;";
-    document.body.appendChild(ta); ta.focus(); ta.select(); ta.setSelectionRange(0, text.length);
-    ok = document.execCommand("copy"); document.body.removeChild(ta);
-  } catch (e) {}
-  if (!ok && navigator.clipboard) { navigator.clipboard.writeText(text).then(() => zionToast("Link copied"), () => window.prompt("Copy the link:", text)); return; }
-  if (ok) zionToast("Link copied"); else window.prompt("Copy the link:", text);
+  const fallback = () => {
+    let ok = false;
+    try {
+      const ta = document.createElement("textarea");
+      ta.value = text; ta.contentEditable = "true"; ta.readOnly = false;
+      ta.style.cssText = "position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;font-size:16px;";
+      document.body.appendChild(ta);
+      const range = document.createRange(); range.selectNodeContents(ta);
+      const sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(range);
+      ta.setSelectionRange(0, text.length);
+      ok = document.execCommand("copy");
+      document.body.removeChild(ta);
+    } catch (e) {}
+    if (ok) zionToast("Link copied"); else window.prompt("Copy the link:", text);
+  };
+  // the clipboard API first, called right inside the tap (works in the iPhone home screen app), the old way as backup
+  if (navigator.clipboard && window.isSecureContext) { navigator.clipboard.writeText(text).then(() => zionToast("Link copied"), fallback); return; }
+  fallback();
 }
 function clShare(title, text) {
   if (navigator.share) { navigator.share({ title, url: text }).catch(() => {}); return; }
@@ -20277,7 +20286,7 @@ function ChecklistsPage() {
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 10 }}>
             <button className="cl-btn pri" onClick={() => clCopy(CL_LINK(made.key))}>Copy link</button>
             <button className="cl-btn" onClick={() => clShare(made.title, CL_LINK(made.key))}>Share</button>
-            <a className="cl-btn" href={CL_LINK(made.key)} target="_blank" rel="noopener noreferrer" style={{ textDecoration: "none" }}>Open</a>
+            <a className="cl-btn" href={CL_LINK(made.key) + "&from=zion"} target="_blank" rel="noopener noreferrer" style={{ textDecoration: "none" }}>Open</a>
             <button className="cl-btn" style={{ marginLeft: "auto" }} onClick={() => setMade(null)}>Close</button>
           </div>
         </div>
@@ -20336,7 +20345,7 @@ function ChecklistsPage() {
               <div className="cl-acts">
                 <button className="cl-btn" onClick={() => copy(c.key)}>Copy link</button>
                 <button className="cl-btn" onClick={() => clShare(c.title, CL_LINK(c.key))}>Share</button>
-                <a className="cl-btn" href={CL_LINK(c.key)} target="_blank" rel="noopener noreferrer" style={{ textDecoration: "none" }}>Open</a>
+                <a className="cl-btn" href={CL_LINK(c.key) + "&from=zion"} target="_blank" rel="noopener noreferrer" style={{ textDecoration: "none" }}>Open</a>
                 <button className="cl-btn" onClick={() => act({ action: "reset", id: c.id }, "Untick every task?")}>Reset</button>
                 <button className="cl-btn" onClick={() => act({ action: "delete", id: c.id }, `Delete "${c.title}"? The link stops working. This cannot be undone.`)}>Delete</button>
               </div>
