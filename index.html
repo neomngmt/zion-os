@@ -34474,6 +34474,348 @@ function MyBrandPage({
     igGraphMedia: igGraphMedia
   }));
 }
+async function checklistFn(body) {
+  let token = "";
+  try {
+    token = JSON.parse(localStorage.getItem("agencyos_session") || "{}").token || "";
+  } catch (e) {}
+  const r = await fetch(`${SUPABASE_URL}/functions/v1/checklist`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      apikey: SUPABASE_ANON_KEY,
+      Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+      "x-zion-token": token
+    },
+    body: JSON.stringify(body)
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || j.error) throw new Error(j.error || `HTTP ${r.status}`);
+  return j;
+}
+const CL_LINK = key => `https://zionbyneo.com/checklist/?k=${key}`;
+const CL_CSS = `
+.cl-card{ border-radius:18px; padding:18px; background:rgba(255,255,255,.035); border:1px solid rgba(255,255,255,.08); }
+.cl-lab{ display:block; font-family:'JetBrains Mono',monospace; font-size:10px; letter-spacing:.12em; text-transform:uppercase; color:#7f8f87; margin:12px 0 5px; }
+.cl-in{ width:100%; font-size:16px; line-height:1.45; padding:10px 12px; border-radius:12px; background:#0b100d; color:#e2ebe6; border:1px solid rgba(255,255,255,.12); font-family:inherit; resize:vertical; }
+.cl-btn{ font-size:13px; font-weight:600; padding:9px 14px; border-radius:12px; border:1px solid rgba(255,255,255,.12); background:rgba(255,255,255,.05); color:#e7eeea; cursor:pointer; }
+.cl-btn.pri{ background:#39e673; color:#06110b; border-color:#39e673; }
+.cl-btn:disabled{ opacity:.55; cursor:default; }
+.cl-seg{ display:inline-flex; border:1px solid rgba(255,255,255,.12); border-radius:12px; overflow:hidden; }
+.cl-seg button{ font-size:13px; padding:8px 12px; color:#aebbb4; background:transparent; }
+.cl-seg button.on{ background:rgba(57,230,115,.15); color:#fff; }
+.cl-item{ display:grid; grid-template-columns:26px 1fr 30px; gap:8px; align-items:start; padding:10px 0; border-top:1px solid rgba(255,255,255,.06); }
+.cl-n{ font-size:11px; color:#7f8f87; font-weight:700; padding-top:12px; }
+.cl-x{ color:#7f8f87; font-size:18px; padding-top:8px; cursor:pointer; background:transparent; }
+.cl-row{ display:grid; grid-template-columns:1fr auto; gap:12px; align-items:center; padding:14px 0; border-top:1px solid rgba(255,255,255,.06); }
+.cl-bar{ height:6px; border-radius:4px; background:rgba(57,230,115,.12); overflow:hidden; margin-top:8px; }
+.cl-bar > div{ height:100%; background:#39e673; border-radius:4px; }
+.cl-acts{ display:flex; gap:6px; flex-wrap:wrap; justify-content:flex-end; }
+@media (max-width:640px){ .cl-row{ grid-template-columns:1fr; } .cl-acts{ justify-content:flex-start; } }
+`;
+function ChecklistsPage() {
+  const [list, setList] = useState(null);
+  const [prompt, setPrompt] = useState("");
+  const [forName, setForName] = useState("");
+  const [lang, setLang] = useState("cs");
+  const [notify, setNotify] = useState("each");
+  const [draftT, setDraftT] = useState(null);
+  const [busy, setBusy] = useState("");
+  const [err, setErr] = useState("");
+  const load = useCallback(async () => {
+    try {
+      const j = await checklistFn({
+        action: "list"
+      });
+      setList(j.checklists || []);
+    } catch (e) {
+      setErr(e.message);
+    }
+  }, []);
+  useEffect(() => {
+    load();
+  }, [load]);
+  const copy = async key => {
+    try {
+      await navigator.clipboard.writeText(CL_LINK(key));
+      zionToast("Link copied");
+    } catch (e) {
+      window.prompt("Copy the link:", CL_LINK(key));
+    }
+  };
+  const makeDraft = async () => {
+    setBusy("draft");
+    setErr("");
+    try {
+      const j = await checklistFn({
+        action: "draft",
+        prompt,
+        lang
+      });
+      setDraftT(j);
+    } catch (e) {
+      setErr(e.message);
+    }
+    setBusy("");
+  };
+  const setItem = (i, patch) => setDraftT(d => ({
+    ...d,
+    items: d.items.map((it, j) => j === i ? {
+      ...it,
+      ...patch
+    } : it)
+  }));
+  const create = async () => {
+    setBusy("create");
+    setErr("");
+    try {
+      const j = await checklistFn({
+        action: "create",
+        title: draftT.title,
+        for_name: forName,
+        lang,
+        notify,
+        items: draftT.items
+      });
+      await copy(j.key);
+      zionToast("Checklist created, link copied. Send it to " + (forName || "the person"));
+      setDraftT(null);
+      setPrompt("");
+      setForName("");
+      load();
+    } catch (e) {
+      setErr(e.message);
+    }
+    setBusy("");
+  };
+  const act = async (body, confirmText) => {
+    if (confirmText && !window.confirm(confirmText)) return;
+    try {
+      await checklistFn(body);
+      load();
+    } catch (e) {
+      setErr(e.message);
+    }
+  };
+  return React.createElement("div", {
+    style: {
+      maxWidth: 900
+    }
+  }, React.createElement("style", null, CL_CSS), React.createElement("div", {
+    style: {
+      fontSize: 13,
+      color: "#7f8f87",
+      marginBottom: 14
+    }
+  }, "Describe tasks in your own words, the AI turns them into a checklist, you send the link. You get a Telegram message when tasks are ticked."), React.createElement("div", {
+    className: "cl-card"
+  }, !draftT ? React.createElement(React.Fragment, null, React.createElement("label", {
+    className: "cl-lab"
+  }, "What needs to be done (your words, as long as you like)"), React.createElement("textarea", {
+    className: "cl-in",
+    rows: 7,
+    value: prompt,
+    onChange: e => setPrompt(e.target.value),
+    placeholder: "E.g. Rebuild Jarka's Instagram: archive the old spam posts, new bio …, profile picture from the Drive folder, 3 highlights …"
+  }), React.createElement("div", {
+    style: {
+      display: "flex",
+      gap: 12,
+      flexWrap: "wrap",
+      alignItems: "flex-end"
+    }
+  }, React.createElement("div", {
+    style: {
+      flex: "1 1 220px"
+    }
+  }, React.createElement("label", {
+    className: "cl-lab"
+  }, "For who"), React.createElement("input", {
+    className: "cl-in",
+    value: forName,
+    onChange: e => setForName(e.target.value),
+    placeholder: "E.g. Tomáš, social media"
+  })), React.createElement("div", null, React.createElement("label", {
+    className: "cl-lab"
+  }, "Language"), React.createElement("div", {
+    className: "cl-seg"
+  }, React.createElement("button", {
+    className: lang === "cs" ? "on" : "",
+    onClick: () => setLang("cs")
+  }, "Čeština"), React.createElement("button", {
+    className: lang === "en" ? "on" : "",
+    onClick: () => setLang("en")
+  }, "English"))), React.createElement("div", null, React.createElement("label", {
+    className: "cl-lab"
+  }, "Telegram"), React.createElement("div", {
+    className: "cl-seg"
+  }, React.createElement("button", {
+    className: notify === "each" ? "on" : "",
+    onClick: () => setNotify("each")
+  }, "Every task"), React.createElement("button", {
+    className: notify === "end" ? "on" : "",
+    onClick: () => setNotify("end")
+  }, "Only when all done")))), React.createElement("div", {
+    style: {
+      marginTop: 14
+    }
+  }, React.createElement("button", {
+    className: "cl-btn pri",
+    disabled: !!busy || prompt.trim().length < 10,
+    onClick: makeDraft
+  }, busy === "draft" ? "Writing the checklist…" : "Write the checklist with AI"))) : React.createElement(React.Fragment, null, React.createElement("label", {
+    className: "cl-lab"
+  }, "Title"), React.createElement("input", {
+    className: "cl-in",
+    value: draftT.title,
+    onChange: e => setDraftT(d => ({
+      ...d,
+      title: e.target.value
+    }))
+  }), React.createElement("label", {
+    className: "cl-lab"
+  }, "Tasks (", draftT.items.length, "), edit anything"), draftT.items.map((it, i) => React.createElement("div", {
+    key: it.id || i,
+    className: "cl-item"
+  }, React.createElement("div", {
+    className: "cl-n"
+  }, String(i + 1).padStart(2, "0")), React.createElement("div", {
+    style: {
+      display: "grid",
+      gap: 6
+    }
+  }, React.createElement("input", {
+    className: "cl-in",
+    value: it.text,
+    onChange: e => setItem(i, {
+      text: e.target.value
+    })
+  }), React.createElement("textarea", {
+    className: "cl-in",
+    rows: 2,
+    value: it.detail || "",
+    onChange: e => setItem(i, {
+      detail: e.target.value
+    }),
+    placeholder: "Details (optional)",
+    style: {
+      fontSize: 14
+    }
+  })), React.createElement("button", {
+    className: "cl-x",
+    title: "Remove",
+    onClick: () => setDraftT(d => ({
+      ...d,
+      items: d.items.filter((_, j) => j !== i)
+    }))
+  }, "×"))), React.createElement("div", {
+    style: {
+      display: "flex",
+      gap: 8,
+      flexWrap: "wrap",
+      marginTop: 12
+    }
+  }, React.createElement("button", {
+    className: "cl-btn",
+    onClick: () => setDraftT(d => ({
+      ...d,
+      items: [...d.items, {
+        text: "",
+        detail: ""
+      }]
+    }))
+  }, "+ Add a task"), React.createElement("button", {
+    className: "cl-btn",
+    onClick: () => setDraftT(null),
+    disabled: !!busy
+  }, "Back"), React.createElement("button", {
+    className: "cl-btn pri",
+    style: {
+      marginLeft: "auto"
+    },
+    disabled: !!busy || !draftT.items.some(it => it.text.trim()),
+    onClick: create
+  }, busy === "create" ? "Creating…" : "Create and copy the link"))), err && React.createElement("div", {
+    style: {
+      color: "#ff8a7a",
+      fontSize: 13,
+      marginTop: 10
+    }
+  }, err)), React.createElement("div", {
+    className: "cl-card",
+    style: {
+      marginTop: 16
+    }
+  }, React.createElement("div", {
+    style: {
+      fontWeight: 700,
+      color: "#fff"
+    }
+  }, "Your checklists"), !list ? React.createElement("div", {
+    style: {
+      color: "#7f8f87",
+      marginTop: 10
+    }
+  }, "Loading…") : !list.length ? React.createElement("div", {
+    style: {
+      color: "#7f8f87",
+      marginTop: 10
+    }
+  }, "None yet.") : list.map(c => {
+    const total = (c.items || []).length,
+      n = (c.items || []).filter(it => (c.done || {})[it.id]).length;
+    return React.createElement("div", {
+      key: c.id,
+      className: "cl-row"
+    }, React.createElement("div", null, React.createElement("div", {
+      style: {
+        fontWeight: 650,
+        color: "#eef3f0"
+      }
+    }, c.title, " ", n === total && total > 0 && React.createElement("span", {
+      style: {
+        color: "#39e673"
+      }
+    }, "✓")), React.createElement("div", {
+      style: {
+        fontSize: 12,
+        color: "#7f8f87",
+        marginTop: 2
+      }
+    }, c.for_name ? `${c.for_name} · ` : "", n, " of ", total, " done · ", new Date(c.created_at).toLocaleDateString()), React.createElement("div", {
+      className: "cl-bar"
+    }, React.createElement("div", {
+      style: {
+        width: `${total ? n / total * 100 : 0}%`
+      }
+    }))), React.createElement("div", {
+      className: "cl-acts"
+    }, React.createElement("button", {
+      className: "cl-btn",
+      onClick: () => copy(c.key)
+    }, "Copy link"), React.createElement("a", {
+      className: "cl-btn",
+      href: CL_LINK(c.key),
+      target: "_blank",
+      rel: "noopener noreferrer",
+      style: {
+        textDecoration: "none"
+      }
+    }, "Open"), React.createElement("button", {
+      className: "cl-btn",
+      onClick: () => act({
+        action: "reset",
+        id: c.id
+      }, "Untick every task?")
+    }, "Reset"), React.createElement("button", {
+      className: "cl-btn",
+      onClick: () => act({
+        action: "delete",
+        id: c.id
+      }, `Delete "${c.title}"? The link stops working. This cannot be undone.`)
+    }, "Delete")));
+  })));
+}
 const NAV_ADMIN = [{
   id: "dashboard",
   label: "Dashboard",
@@ -34494,6 +34836,10 @@ const NAV_ADMIN = [{
   id: "tasks",
   label: "Tasks",
   icon: CheckSquare
+}, {
+  id: "checklists",
+  label: "Checklists",
+  icon: CheckCircle2
 }, {
   id: "chatters",
   label: "Chatters",
@@ -38453,7 +38799,7 @@ function App() {
     record: models.find(mm => mm.name === restrictModel)
   }), currentView === "reelsorter" && isAdmin && React.createElement(ReelSorterPage, null), currentView === "titlegen" && isAdmin && React.createElement(TitleGeneratorPage, null), currentView === "acquisition" && isAdmin && React.createElement(AcquisitionPage, null), currentView === "knowledge" && isAdmin && React.createElement(KnowledgePage, null), currentView === "bibles" && isAdmin && React.createElement(BiblesPage, {
     models: agencyModels
-  }), currentView === "brands" && isAdmin && React.createElement(BrandsPage, {
+  }), currentView === "checklists" && isAdmin && React.createElement(ChecklistsPage, null), currentView === "brands" && isAdmin && React.createElement(BrandsPage, {
     igGraphStats: (igGraphStats || []).filter(a => agencyModels.some(m => m.name === a.model)),
     igGraphMedia: igGraphMedia
   }), currentView === "brands" && !isAdmin && React.createElement(MyBrandPage, {
@@ -38491,7 +38837,7 @@ function App() {
 }
 ReactDOM.createRoot(document.getElementById("root")).render(React.createElement(App));
 </script>
-<script type="text/babel" id="zion-version">sxfqg1</script>
+<script type="text/babel" id="zion-version">11dh5g1</script>
 <script>
 (function () {
   var last = 0;

@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#07090a">
+<meta name="robots" content="noindex">
+<title>Checklist | Zion</title>
+<link rel="icon" type="image/png" href="/favicon-v4-48.png">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root { --bg:#07090a; --card:#0e1310; --line:rgba(255,255,255,.08); --text:#eef3f0; --muted:#8fa39a; --g:#39e673; --g2:#12b34c; }
+  * { box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
+  html, body { background:var(--bg); color:var(--text); font-family:Inter,-apple-system,BlinkMacSystemFont,sans-serif; touch-action:manipulation; }
+  body { min-height:100vh; padding:calc(18px + env(safe-area-inset-top)) 16px calc(40px + env(safe-area-inset-bottom)); }
+  .wrap { max-width:640px; margin:0 auto; }
+  .brand { display:flex; align-items:center; gap:8px; color:var(--muted); font-size:12px; letter-spacing:.14em; text-transform:uppercase; font-weight:700; }
+  .brand svg { width:18px; height:18px; }
+  h1 { font-size:26px; font-weight:800; letter-spacing:-.02em; margin:14px 0 4px; text-wrap:balance; }
+  .for { color:var(--muted); font-size:14px; }
+  .prog { margin:18px 0 8px; height:8px; border-radius:6px; background:rgba(57,230,115,.12); overflow:hidden; }
+  .prog > div { height:100%; width:0; background:linear-gradient(90deg,var(--g2),var(--g)); border-radius:6px; transition:width .5s cubic-bezier(.3,.7,.3,1); }
+  .count { font-size:13px; color:var(--muted); font-variant-numeric:tabular-nums; }
+  .list { margin-top:18px; display:grid; gap:10px; }
+  .item { display:grid; grid-template-columns:34px 1fr; gap:12px; align-items:start; padding:14px 14px; border-radius:16px; background:var(--card); border:1px solid var(--line); cursor:pointer; transition:border-color .2s, background .2s, opacity .2s; }
+  .item.done { background:rgba(57,230,115,.06); border-color:rgba(57,230,115,.3); }
+  .box { width:28px; height:28px; border-radius:9px; border:2px solid rgba(255,255,255,.25); display:flex; align-items:center; justify-content:center; transition:all .2s; margin-top:1px; }
+  .item.done .box { background:var(--g); border-color:var(--g); }
+  .box svg { width:16px; height:16px; opacity:0; transform:scale(.4); transition:all .2s; }
+  .item.done .box svg { opacity:1; transform:scale(1); }
+  .num { font-size:11px; color:var(--muted); font-weight:700; letter-spacing:.08em; }
+  .txt { font-size:16px; font-weight:650; line-height:1.35; margin-top:2px; }
+  .item.done .txt { color:#b8c9c0; text-decoration:line-through; text-decoration-color:rgba(57,230,115,.6); }
+  .det { font-size:14px; color:#aebdb5; line-height:1.5; margin-top:6px; white-space:pre-line; }
+  .item.busy { opacity:.6; pointer-events:none; }
+  .done-banner { display:none; margin-top:20px; padding:18px; border-radius:16px; text-align:center; background:linear-gradient(150deg,rgba(57,230,115,.18),rgba(18,179,76,.05)); border:1px solid rgba(57,230,115,.4); font-weight:700; }
+  .done-banner.on { display:block; }
+  .err { margin-top:40px; text-align:center; color:var(--muted); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="brand"><svg viewBox="0 0 24 24" fill="none"><path d="M12 1L23 12L12 23L1 12Z" stroke="#39e673" stroke-width="1.6"/><path d="M12 7L17 12L12 17L7 12Z" fill="#39e673"/></svg>Zion · Checklist</div>
+  <h1 id="title">…</h1>
+  <div class="for" id="for"></div>
+  <div class="prog"><div id="bar"></div></div>
+  <div class="count" id="count"></div>
+  <div class="list" id="list"></div>
+  <div class="done-banner" id="all"></div>
+  <div class="err" id="err"></div>
+</div>
+<script>
+const FN = "https://kvwwjyvkoiqsvpyzbcmn.supabase.co/functions/v1/checklist";
+const k = new URLSearchParams(location.search).get("k") || "";
+const T = {
+  cs: { for: (n) => `Pro: ${n}`, count: (a, b) => `Hotovo ${a} z ${b}`, all: "🎉 Všechno hotovo, díky! Majitel dostal zprávu.", hint: "Klikni na úkol, když ho máš hotový.", err: "Odkaz nefunguje. Požádej o nový.", fail: "Nepodařilo se uložit, zkus to znovu." },
+  en: { for: (n) => `For: ${n}`, count: (a, b) => `${a} of ${b} done`, all: "🎉 All done, thank you! The owner got a message.", hint: "Tap a task when it is done.", err: "This link does not work. Ask for a new one.", fail: "Could not save, try again." },
+};
+let data = null, L = T.cs;
+const esc = (s) => String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const call = (body) => fetch(FN, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).then((r) => r.json().then((j) => { if (!r.ok || j.error) throw new Error(j.error || r.status); return j; }));
+function render() {
+  const items = data.items || [], done = data.done || {};
+  const n = items.filter((it) => done[it.id]).length;
+  document.getElementById("bar").style.width = (items.length ? (n / items.length) * 100 : 0) + "%";
+  document.getElementById("count").textContent = L.count(n, items.length) + " · " + L.hint;
+  document.getElementById("all").textContent = L.all;
+  document.getElementById("all").classList.toggle("on", items.length > 0 && n === items.length);
+  document.getElementById("list").innerHTML = items.map((it, i) => `
+    <div class="item${done[it.id] ? " done" : ""}" data-id="${esc(it.id)}">
+      <div class="box"><svg viewBox="0 0 24 24" fill="none"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="#06110b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <div><div class="num">${String(i + 1).padStart(2, "0")}</div><div class="txt">${esc(it.text)}</div>${it.detail ? `<div class="det">${esc(it.detail)}</div>` : ""}</div>
+    </div>`).join("");
+}
+document.getElementById("list").addEventListener("click", async (e) => {
+  const el = e.target.closest(".item"); if (!el) return;
+  const id = el.dataset.id, now = !(data.done || {})[id];
+  el.classList.add("busy");
+  try { const r = await call({ action: "tick", k, item: id, done: now }); data.done = r.done; render(); }
+  catch (err) { el.classList.remove("busy"); alert(L.fail); }
+});
+(async () => {
+  try {
+    data = await call({ action: "view", k });
+    L = T[data.lang] || T.cs;
+    document.documentElement.lang = data.lang === "en" ? "en" : "cs";
+    document.title = data.title + " | Zion";
+    document.getElementById("title").textContent = data.title;
+    document.getElementById("for").textContent = data.for_name ? L.for(data.for_name) : "";
+    render();
+  } catch (e) {
+    document.getElementById("title").textContent = "Checklist";
+    document.getElementById("err").textContent = (T[(navigator.language || "").startsWith("cs") ? "cs" : "en"]).err;
+  }
+})();
+</script>
+</body>
+</html>
