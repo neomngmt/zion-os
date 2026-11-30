@@ -14392,6 +14392,43 @@ function OnboardingPanel({
       setBusy("");
     }
   };
+  const pending = React.useRef(0);
+  const tick = async it => {
+    const now = !it.hand;
+    const patch = (o, on) => {
+      const items = o.items.map(x => x.id === it.id ? {
+        ...x,
+        hand: on ? new Date().toISOString() : null,
+        ok: x.auto || on
+      } : x);
+      return {
+        ...o,
+        items,
+        done: items.filter(x => x.ok).length
+      };
+    };
+    const before = ob;
+    setOb(o => patch(o, now));
+    setErr("");
+    pending.current += 1;
+    try {
+      const j = await onboardingFn({
+        action: "tick",
+        model: ob.model,
+        item: it.id,
+        done: now
+      });
+      pending.current -= 1;
+      if (pending.current === 0) {
+        setOb(j.model);
+        onChange(j.model);
+      }
+    } catch (e) {
+      pending.current -= 1;
+      setOb(before);
+      setErr(e.message || "Could not save, try again.");
+    }
+  };
   const saveNote = it => {
     if ((notes[it.id] || "") !== (it.note || "")) run(`n:${it.id}`, {
       action: "note",
@@ -14439,13 +14476,9 @@ function OnboardingPanel({
       className: `ob-item${it.ok ? " ok" : ""}`
     }, React.createElement("button", {
       className: "ob-box",
-      disabled: it.auto || !!busy,
+      disabled: it.auto || busy === "finish",
       "aria-label": it.ok ? "Untick" : "Tick",
-      onClick: () => run(`t:${it.id}`, {
-        action: "tick",
-        item: it.id,
-        done: !it.hand
-      })
+      onClick: () => tick(it)
     }, it.ok && React.createElement(Check, {
       size: 15,
       strokeWidth: 3
@@ -39789,7 +39822,7 @@ function App() {
 }
 ReactDOM.createRoot(document.getElementById("root")).render(React.createElement(App));
 </script>
-<script type="text/babel" id="zion-version">13ht0os</script>
+<script type="text/babel" id="zion-version">1jtvclq</script>
 <script>
 (function () {
   var last = 0;

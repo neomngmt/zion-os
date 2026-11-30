@@ -8219,6 +8219,25 @@ function OnboardingPanel({ ob: initial, onClose, onChange }) {
     catch (e) { setErr(e.message || "Could not save, try again."); }
     finally { setBusy(""); }
   };
+  // tick shows at once, the save runs in the background; on an error the box goes back
+  const pending = React.useRef(0);
+  const tick = async (it) => {
+    const now = !it.hand;
+    const patch = (o, on) => {
+      const items = o.items.map((x) => (x.id === it.id ? { ...x, hand: on ? new Date().toISOString() : null, ok: x.auto || on } : x));
+      return { ...o, items, done: items.filter((x) => x.ok).length };
+    };
+    const before = ob;
+    setOb((o) => patch(o, now)); setErr(""); pending.current += 1;
+    try {
+      const j = await onboardingFn({ action: "tick", model: ob.model, item: it.id, done: now });
+      pending.current -= 1;
+      if (pending.current === 0) { setOb(j.model); onChange(j.model); }
+    } catch (e) {
+      pending.current -= 1;
+      setOb(before); setErr(e.message || "Could not save, try again.");
+    }
+  };
   const saveNote = (it) => { if ((notes[it.id] || "") !== (it.note || "")) run(`n:${it.id}`, { action: "note", item: it.id, note: notes[it.id] || "" }); };
   const left = ob.total - ob.done;
   const fmt = (iso) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
@@ -8240,8 +8259,8 @@ function OnboardingPanel({ ob: initial, onClose, onChange }) {
             const late = !it.ok && it.due_at && new Date(it.due_at).getTime() < Date.now();
             return (
               <div key={it.id} className={`ob-item${it.ok ? " ok" : ""}`}>
-                <button className="ob-box" disabled={it.auto || !!busy} aria-label={it.ok ? "Untick" : "Tick"}
-                  onClick={() => run(`t:${it.id}`, { action: "tick", item: it.id, done: !it.hand })}>
+                <button className="ob-box" disabled={it.auto || busy === "finish"} aria-label={it.ok ? "Untick" : "Tick"}
+                  onClick={() => tick(it)}>
                   {it.ok && <Check size={15} strokeWidth={3} />}
                 </button>
                 <div>
