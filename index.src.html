@@ -20212,6 +20212,20 @@ function ChecklistsPage() {
   const [busy, setBusy] = useState("");
   const [err, setErr] = useState("");
   const load = useCallback(async () => { try { const j = await checklistFn({ action: "list" }); setList(j.checklists || []); } catch (e) { setErr(e.message); } }, []);
+  // dictation: the browser's own speech to text (Safari and Chrome), the words are added to the text box
+  const recRef = useRef(null);
+  const [rec, setRec] = useState(false);
+  const toggleDictate = () => {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) { zionToast("Dictation is not supported here, use the mic on your keyboard"); return; }
+    if (rec && recRef.current) { recRef.current.stop(); return; }
+    const r = new SR(); recRef.current = r;
+    r.lang = lang === "en" ? "en-US" : "cs-CZ"; r.continuous = true; r.interimResults = false;
+    r.onresult = (e) => { let t = ""; for (let i = e.resultIndex; i < e.results.length; i++) if (e.results[i].isFinal) t += e.results[i][0].transcript; if (t.trim()) setPrompt((p) => (p ? p.replace(/\s*$/, " ") : "") + t.trim()); };
+    r.onend = () => setRec(false); r.onerror = () => setRec(false);
+    try { r.start(); setRec(true); } catch (e) { setRec(false); }
+  };
+  useEffect(() => () => { try { recRef.current && recRef.current.stop(); } catch (e) {} }, []);
   useEffect(() => { load(); }, [load]);
   const copy = async (key) => { try { await navigator.clipboard.writeText(CL_LINK(key)); zionToast("Link copied"); } catch (e) { window.prompt("Copy the link:", CL_LINK(key)); } };
   const makeDraft = async () => {
@@ -20237,11 +20251,14 @@ function ChecklistsPage() {
   return (
     <div style={{ maxWidth: 900 }}>
       <style>{CL_CSS}</style>
-      <div style={{ fontSize: 13, color: "#7f8f87", marginBottom: 14 }}>Describe tasks in your own words, the AI turns them into a checklist, you send the link. You get a Telegram message when tasks are ticked.</div>
+      <div style={{ fontSize: 13, color: "#7f8f87", marginBottom: 14 }}>Dictate or write your tasks, the AI turns them into a clean checklist, you send the link. You get a Telegram message when tasks are ticked. You can also just tell Neo.</div>
       <div className="cl-card">
         {!draftT ? (
           <>
-            <label className="cl-lab">What needs to be done (your words, as long as you like)</label>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", gap: 10 }}>
+              <label className="cl-lab">Your tasks, write or dictate them (the AI only cleans them up, adds nothing)</label>
+              <button className="cl-btn" onClick={toggleDictate} style={rec ? { background: "#ff5a4f", borderColor: "#ff5a4f", color: "#fff" } : {}}>{rec ? "● Stop" : "🎙 Dictate"}</button>
+            </div>
             <textarea className="cl-in" rows={7} value={prompt} onChange={(e) => setPrompt(e.target.value)} placeholder="E.g. Rebuild Jarka's Instagram: archive the old spam posts, new bio …, profile picture from the Drive folder, 3 highlights …" />
             <div style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "flex-end" }}>
               <div style={{ flex: "1 1 220px" }}><label className="cl-lab">For who</label><input className="cl-in" value={forName} onChange={(e) => setForName(e.target.value)} placeholder="E.g. Tomáš, social media" /></div>
