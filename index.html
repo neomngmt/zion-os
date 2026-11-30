@@ -907,6 +907,9 @@ const ICON_DATA = {
     cy: "12",
     r: "10"
   }]],
+  Check: [["path", {
+    d: "M20 6 9 17l-5-5"
+  }]],
   CheckCircle2: [["circle", {
     cx: "12",
     cy: "12",
@@ -1223,6 +1226,7 @@ const {
   Send,
   Circle,
   CheckCircle2,
+  Check,
   Repeat,
   ChevronLeft,
   CheckSquare,
@@ -14160,7 +14164,9 @@ function MMCard({
   m,
   color,
   index,
-  onEdit
+  onEdit,
+  ob,
+  onOpenOb
 }) {
   const ref = React.useRef(null);
   const nets = MM_NETS.map(n => ({
@@ -14279,7 +14285,210 @@ function MMCard({
     style: {
       "--i": i
     }
-  }, x))))));
+  }, x))))), ob && !ob.completed_at && React.createElement(React.Fragment, null, React.createElement("style", null, OB_CSS), React.createElement(OnboardingStrip, {
+    ob: ob,
+    onOpen: onOpenOb
+  })));
+}
+async function onboardingFn(body) {
+  let token = "";
+  try {
+    token = JSON.parse(localStorage.getItem("agencyos_session") || "{}").token || "";
+  } catch (e) {}
+  const r = await fetch(`${SUPABASE_URL}/functions/v1/onboarding`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      apikey: SUPABASE_ANON_KEY,
+      Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+      "x-zion-token": token
+    },
+    body: JSON.stringify(body)
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || `HTTP ${r.status}`);
+  return j;
+}
+const OB_CSS = `
+.ob-strip{ position:relative; z-index:1; margin-top:8px; width:100%; display:flex; align-items:center; gap:10px; padding:10px 14px; border-radius:14px; background:rgba(232,197,71,.08); border:1px solid rgba(232,197,71,.28); color:#f2e3a6; font-size:12px; font-weight:700; cursor:pointer; text-align:left; }
+.ob-strip:hover{ border-color:rgba(232,197,71,.5); }
+.ob-strip .bar{ flex:1; height:6px; border-radius:4px; background:rgba(255,255,255,.08); overflow:hidden; }
+.ob-strip .bar > i{ display:block; height:100%; border-radius:4px; background:linear-gradient(90deg,#c9a73a,#e8c547); }
+.ob-strip .n{ font-family:'JetBrains Mono',monospace; font-variant-numeric:tabular-nums; }
+.ob-back{ position:fixed; inset:0; z-index:60; background:rgba(0,0,0,.6); display:flex; align-items:flex-end; justify-content:center; }
+@media (min-width:700px){ .ob-back{ align-items:center; padding:20px; } }
+.ob-panel{ width:100%; max-width:560px; max-height:88vh; overflow-y:auto; background:#0c120f; border:1px solid rgba(255,255,255,.1); border-radius:22px 22px 0 0; padding:20px 16px calc(20px + env(safe-area-inset-bottom)); }
+@media (min-width:700px){ .ob-panel{ border-radius:22px; padding:22px; } }
+.ob-top{ display:flex; align-items:flex-start; justify-content:space-between; gap:10px; }
+.ob-eb{ font-family:'JetBrains Mono',monospace; font-size:10px; letter-spacing:.16em; text-transform:uppercase; color:#e8c547; }
+.ob-title{ font-size:22px; font-weight:800; margin-top:4px; }
+.ob-sub{ font-size:12px; color:#8fa39a; margin-top:2px; }
+.ob-prog{ margin:14px 0 6px; height:8px; border-radius:6px; background:rgba(255,255,255,.07); overflow:hidden; }
+.ob-prog > i{ display:block; height:100%; background:linear-gradient(90deg,#12b34c,#39e673); border-radius:6px; transition:width .4s; }
+.ob-list{ display:grid; gap:8px; margin-top:12px; }
+.ob-item{ display:grid; grid-template-columns:30px 1fr; gap:10px; padding:11px 12px; border-radius:14px; background:rgba(255,255,255,.03); border:1px solid rgba(255,255,255,.07); }
+.ob-item.ok{ background:rgba(57,230,115,.05); border-color:rgba(57,230,115,.25); }
+.ob-box{ width:26px; height:26px; border-radius:8px; border:2px solid rgba(255,255,255,.25); display:flex; align-items:center; justify-content:center; background:none; cursor:pointer; color:#06110b; }
+.ob-item.ok .ob-box{ background:#39e673; border-color:#39e673; }
+.ob-box:disabled{ cursor:default; }
+.ob-lbl{ font-size:14px; font-weight:650; line-height:1.35; color:#eef3f0; }
+.ob-item.ok .ob-lbl{ color:#b8c9c0; }
+.ob-meta{ display:flex; flex-wrap:wrap; gap:6px; margin-top:5px; font-size:11px; color:#8fa39a; }
+.ob-tag{ font-family:'JetBrains Mono',monospace; font-size:9.5px; letter-spacing:.08em; text-transform:uppercase; padding:2px 7px; border-radius:6px; background:rgba(255,255,255,.06); }
+.ob-tag.auto{ background:rgba(57,230,115,.12); color:#7ff0a6; }
+.ob-tag.late{ background:rgba(255,138,122,.14); color:#ff9d8f; }
+.ob-note{ width:100%; margin-top:6px; background:rgba(0,0,0,.25); border:1px solid rgba(255,255,255,.08); border-radius:9px; padding:7px 9px; font-size:16px; color:#eef3f0; outline:none; }
+@media (min-width:700px){ .ob-note{ font-size:13px; } }
+.ob-actions{ display:flex; gap:8px; margin-top:16px; }
+.ob-btn{ flex:1; padding:11px; border-radius:12px; font-size:13px; font-weight:700; border:1px solid rgba(255,255,255,.12); background:rgba(255,255,255,.04); color:#eef3f0; cursor:pointer; }
+.ob-btn.pri{ background:#39e673; border-color:#39e673; color:#06110b; }
+.ob-btn:disabled{ opacity:.45; }
+.ob-err{ color:#ff9d8f; font-size:12px; margin-top:10px; }
+`;
+function OnboardingStrip({
+  ob,
+  onOpen
+}) {
+  if (!ob || ob.completed_at) return null;
+  return React.createElement("button", {
+    type: "button",
+    className: "ob-strip",
+    onClick: onOpen
+  }, React.createElement("span", null, "Onboarding"), React.createElement("span", {
+    className: "bar"
+  }, React.createElement("i", {
+    style: {
+      width: `${Math.round(ob.done / Math.max(1, ob.total) * 100)}%`
+    }
+  })), React.createElement("span", {
+    className: "n"
+  }, ob.done, "/", ob.total));
+}
+function OnboardingPanel({
+  ob: initial,
+  onClose,
+  onChange
+}) {
+  const [ob, setOb] = useState(initial);
+  const [busy, setBusy] = useState("");
+  const [err, setErr] = useState("");
+  const [notes, setNotes] = useState(() => Object.fromEntries(initial.items.map(i => [i.id, i.note || ""])));
+  const run = async (key, body) => {
+    setBusy(key);
+    setErr("");
+    try {
+      const j = await onboardingFn({
+        ...body,
+        model: ob.model
+      });
+      setOb(j.model);
+      onChange(j.model);
+      return j.model;
+    } catch (e) {
+      setErr(e.message || "Could not save, try again.");
+    } finally {
+      setBusy("");
+    }
+  };
+  const saveNote = it => {
+    if ((notes[it.id] || "") !== (it.note || "")) run(`n:${it.id}`, {
+      action: "note",
+      item: it.id,
+      note: notes[it.id] || ""
+    });
+  };
+  const left = ob.total - ob.done;
+  const fmt = iso => new Date(iso).toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "short"
+  });
+  return React.createElement("div", {
+    className: "ob-back",
+    onClick: onClose
+  }, React.createElement("style", null, OB_CSS), React.createElement("div", {
+    className: "ob-panel",
+    onClick: e => e.stopPropagation()
+  }, React.createElement("div", {
+    className: "ob-top"
+  }, React.createElement("div", null, React.createElement("div", {
+    className: "ob-eb"
+  }, "Onboarding · ", ob.agency), React.createElement("div", {
+    className: "ob-title"
+  }, ob.model), React.createElement("div", {
+    className: "ob-sub"
+  }, "Started ", fmt(ob.started_at), ". ", left ? `${left} thing${left === 1 ? "" : "s"} left.` : "Everything is done.")), React.createElement("button", {
+    className: "c-muted hover-text-primary",
+    onClick: onClose,
+    "aria-label": "Close"
+  }, React.createElement(X, {
+    size: 20
+  }))), React.createElement("div", {
+    className: "ob-prog"
+  }, React.createElement("i", {
+    style: {
+      width: `${Math.round(ob.done / Math.max(1, ob.total) * 100)}%`
+    }
+  })), React.createElement("div", {
+    className: "ob-list"
+  }, ob.items.map(it => {
+    const late = !it.ok && it.due_at && new Date(it.due_at).getTime() < Date.now();
+    return React.createElement("div", {
+      key: it.id,
+      className: `ob-item${it.ok ? " ok" : ""}`
+    }, React.createElement("button", {
+      className: "ob-box",
+      disabled: it.auto || !!busy,
+      "aria-label": it.ok ? "Untick" : "Tick",
+      onClick: () => run(`t:${it.id}`, {
+        action: "tick",
+        item: it.id,
+        done: !it.hand
+      })
+    }, it.ok && React.createElement(Check, {
+      size: 15,
+      strokeWidth: 3
+    })), React.createElement("div", null, React.createElement("div", {
+      className: "ob-lbl"
+    }, it.label), React.createElement("div", {
+      className: "ob-meta"
+    }, it.auto ? React.createElement("span", {
+      className: "ob-tag auto"
+    }, "Zion sees it") : it.hand ? React.createElement("span", {
+      className: "ob-tag"
+    }, "Ticked ", fmt(it.hand)) : it.can_auto ? React.createElement("span", {
+      className: "ob-tag"
+    }, "Ticks itself, or tick by hand") : React.createElement("span", {
+      className: "ob-tag"
+    }, "Tick by hand"), it.due_at && React.createElement("span", {
+      className: `ob-tag${late ? " late" : ""}`
+    }, late ? "Overdue, " : "Due ", fmt(it.due_at))), React.createElement("input", {
+      className: "ob-note",
+      placeholder: "Note (optional)",
+      value: notes[it.id] || "",
+      onChange: e => setNotes({
+        ...notes,
+        [it.id]: e.target.value
+      }),
+      onBlur: () => saveNote(it)
+    })));
+  })), err && React.createElement("div", {
+    className: "ob-err"
+  }, err), React.createElement("div", {
+    className: "ob-actions"
+  }, React.createElement("button", {
+    className: "ob-btn",
+    onClick: onClose
+  }, "Close"), React.createElement("button", {
+    className: "ob-btn pri",
+    disabled: !!busy,
+    onClick: async () => {
+      if (left && !window.confirm(`${left} thing${left === 1 ? " is" : "s are"} still open. Finish ${ob.model}'s onboarding anyway?`)) return;
+      const m = await run("finish", {
+        action: "finish"
+      });
+      if (m) onClose();
+    }
+  }, busy === "finish" ? "Saving..." : "Finish onboarding"))));
 }
 function MMRoster({
   models,
@@ -14287,6 +14496,13 @@ function MMRoster({
   onEdit,
   onInvite
 }) {
+  const [obs, setObs] = useState({});
+  const [obOpen, setObOpen] = useState(null);
+  useEffect(() => {
+    onboardingFn({
+      action: "list"
+    }).then(j => setObs(Object.fromEntries((j.models || []).map(o => [o.model, o])))).catch(() => {});
+  }, [models.length]);
   const linkedTotal = models.reduce((t, m) => t + MM_NETS.filter(n => n.get(m)).length, 0);
   const missingTotal = models.reduce((t, m) => t + MM_SETUP.filter(x => (!x.only || x.only(m)) && !x.ok(m)).length, 0);
   return React.createElement("div", {
@@ -14348,7 +14564,9 @@ function MMRoster({
     m: m,
     color: colorFor(m.name),
     index: i,
-    onEdit: onEdit
+    onEdit: onEdit,
+    ob: obs[m.name],
+    onOpenOb: () => setObOpen(m.name)
   })), onInvite && React.createElement("button", {
     className: "mm-invite-card tap",
     style: {
@@ -14359,7 +14577,14 @@ function MMRoster({
     className: "mm-inv-plus"
   }, React.createElement(Plus, {
     size: 22
-  })), React.createElement("b", null, "Invite a model"), React.createElement("em", null, "One link: she sets her password, fills in the Creator Bible and lands on her dashboard."))));
+  })), React.createElement("b", null, "Invite a model"), React.createElement("em", null, "One link: she sets her password, fills in the Creator Bible and lands on her dashboard."))), obOpen && obs[obOpen] && React.createElement(OnboardingPanel, {
+    ob: obs[obOpen],
+    onClose: () => setObOpen(null),
+    onChange: o => setObs(x => ({
+      ...x,
+      [o.model]: o
+    }))
+  }));
 }
 function ModelManager({
   models,
@@ -39018,7 +39243,7 @@ function App() {
 }
 ReactDOM.createRoot(document.getElementById("root")).render(React.createElement(App));
 </script>
-<script type="text/babel" id="zion-version">xaods5</script>
+<script type="text/babel" id="zion-version">1rtuu0q</script>
 <script>
 (function () {
   var last = 0;
