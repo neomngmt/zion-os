@@ -14033,9 +14033,6 @@ const MM_NETS = [{
   }
 }];
 const MM_SETUP = [{
-  label: "OnlyFans link",
-  ok: m => !!m.ofUrl
-}, {
   label: "Monthly goal",
   ok: m => m.monthlyGoal != null && m.monthlyGoal > 0
 }, {
@@ -14933,13 +14930,6 @@ function ModelManager({
     value: newModel.tiktokHandle,
     onChange: e => setNewField("tiktokHandle", e.target.value.replace(/^@/, "")),
     placeholder: "username, no @",
-    className: "w-full c-bg-app border c-border rounded-lg px-2.5 py-2 text-sm c-text outline-none focus-border-accent font-mono"
-  })), React.createElement("div", null, React.createElement("label", {
-    className: "block fs-10 uppercase tracking-wide c-muted font-mono mb-1"
-  }, "OnlyFans URL"), React.createElement("input", {
-    value: newModel.ofUrl,
-    onChange: e => setNewField("ofUrl", e.target.value),
-    placeholder: "https://onlyfans.com/...",
     className: "w-full c-bg-app border c-border rounded-lg px-2.5 py-2 text-sm c-text outline-none focus-border-accent font-mono"
   })), React.createElement("div", null, React.createElement("label", {
     className: "block fs-10 uppercase tracking-wide c-muted font-mono mb-1"
@@ -16098,12 +16088,11 @@ function ModelDetail({
     size: 13
   }), "OnlyFans"), React.createElement("div", {
     className: "md-f"
-  }, React.createElement("label", null, "OnlyFans link"), React.createElement("input", {
-    className: `${inp} mono`,
-    value: form.ofUrl || "",
-    onChange: e => set("ofUrl", e.target.value),
-    placeholder: "https://onlyfans.com/..."
-  }), React.createElement("p", null, (model.agency || "CZ") === "US" ? "US revenue comes from Infloww: paste the API key from her chatting agency below." : "Revenue comes in from Famee by itself, nothing to connect here.")), (model.agency || "CZ") === "US" && React.createElement(InflowwKeyField, {
+  }, React.createElement("p", {
+    style: {
+      marginTop: 0
+    }
+  }, (model.agency || "CZ") === "US" ? "US revenue comes from Infloww: paste the API key from her chatting agency below." : "Revenue comes in from Famee by itself, nothing to connect here.")), (model.agency || "CZ") === "US" && React.createElement(InflowwKeyField, {
     model: model,
     onLinked: id => set("inflowwCreatorIdPaid", id)
   }), (model.agency || "CZ") !== "US" && React.createElement(ChatStyleField, {
@@ -26278,15 +26267,7 @@ function CreatorSettingsPanel({
     className: label
   }, "My profile"), React.createElement("div", {
     className: "space-y-2.5"
-  }, React.createElement("input", {
-    value: pf.of_url,
-    onChange: e => setPf({
-      ...pf,
-      of_url: e.target.value
-    }),
-    placeholder: "OnlyFans link",
-    className: field
-  }), React.createElement("div", {
+  }, React.createElement("div", {
     className: "grid grid-cols-1 sm:grid-cols-3 gap-2.5"
   }, React.createElement("input", {
     value: pf.ig_handle,
@@ -39822,7 +39803,7 @@ function App() {
 }
 ReactDOM.createRoot(document.getElementById("root")).render(React.createElement(App));
 </script>
-<script type="text/babel" id="zion-version">1jtvclq</script>
+<script type="text/babel" id="zion-version">v2ubr4</script>
 <script>
 (function () {
   var last = 0;
