@@ -18657,6 +18657,7 @@ function BibleDrawer({ row, kind, onClose }) {
 
 function BiblesPage({ models, brandsEl, initialTab }) {
   const [tab, setTab] = useState(initialTab || "brand");
+  const [brandSel, setBrandSel] = useState("");
   const [data, setData] = useState(null);
   const [err, setErr] = useState("");
   const [open, setOpen] = useState(null);
@@ -18691,7 +18692,7 @@ function BiblesPage({ models, brandsEl, initialTab }) {
         </button>
       </div>
 
-      {tab === "brands" ? brandsEl : <>
+      {tab === "brands" ? (brandsEl ? React.cloneElement(brandsEl, { key: brandSel || "all", initialModel: brandSel }) : null) : <>
       {err && <div className="bibles-err">{err} <button className="tap" onClick={load}>Try again</button></div>}
       {!data && !err && <div className="bibles-empty"><Loader2 size={16} className="animate-spin" /> Loading…</div>}
 
@@ -18712,13 +18713,14 @@ function BiblesPage({ models, brandsEl, initialTab }) {
 
       <div className="bx-grid">
         {madeOnly.map((n, i) => (
-          <div key={`made-${n}`} className="bx-card" style={{ "--i": i, cursor: "default" }}>
+          <button key={`made-${n}`} className="bx-card tap" style={{ "--i": i }} onClick={() => { setBrandSel(n); setTab("brands"); }}>
             <div className="bx-card-glow" />
             <div className="bx-card-top">
               <div className="bx-ring" style={{ "--p": 100 }}><div>{n.slice(0, 1).toUpperCase()}</div></div>
-              <div className="bx-card-who"><div className="bx-card-name">{n}</div><div className="bx-card-meta">Brand made by us, on the Brands page</div></div>
+              <div className="bx-card-who"><div className="bx-card-name">{n}</div><div className="bx-card-meta">Brand made by us, tap to open</div></div>
+              <ChevronRight size={16} className="bx-chev" />
             </div>
-          </div>
+          </button>
         ))}
         {rows.map((r, i) => {
           const who = r.model || r.name;
@@ -20312,9 +20314,9 @@ function BrandProfileView({ model, profile, editable, onSaved, igGraphStats, igG
   );
 }
 
-function BrandsPage({ igGraphStats, igGraphMedia }) {
+function BrandsPage({ igGraphStats, igGraphMedia, initialModel }) {
   const [list, setList] = useState(null);
-  const [sel, setSel] = useState("");
+  const [sel, setSel] = useState(initialModel || "");
   const [prof, setProf] = useState(undefined);
   const [busy, setBusy] = useState("");
   const [err, setErr] = useState("");

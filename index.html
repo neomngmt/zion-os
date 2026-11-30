@@ -32062,6 +32062,7 @@ function BiblesPage({
   initialTab
 }) {
   const [tab, setTab] = useState(initialTab || "brand");
+  const [brandSel, setBrandSel] = useState("");
   const [data, setData] = useState(null);
   const [err, setErr] = useState("");
   const [open, setOpen] = useState(null);
@@ -32123,7 +32124,10 @@ function BiblesPage({
     className: "bx-link-row"
   }, React.createElement(Link2, {
     size: 16
-  }), " ", copied === "link" ? "Copied ✓" : "Copy link"))), tab === "brands" ? brandsEl : React.createElement(React.Fragment, null, err && React.createElement("div", {
+  }), " ", copied === "link" ? "Copied ✓" : "Copy link"))), tab === "brands" ? brandsEl ? React.cloneElement(brandsEl, {
+    key: brandSel || "all",
+    initialModel: brandSel
+  }) : null : React.createElement(React.Fragment, null, err && React.createElement("div", {
     className: "bibles-err"
   }, err, " ", React.createElement("button", {
     className: "tap",
@@ -32149,12 +32153,15 @@ function BiblesPage({
     className: "bx-empty-sub"
   }, "Models get it in Zion right after the Creator Bible, or send them the link.")), React.createElement("div", {
     className: "bx-grid"
-  }, madeOnly.map((n, i) => React.createElement("div", {
+  }, madeOnly.map((n, i) => React.createElement("button", {
     key: `made-${n}`,
-    className: "bx-card",
+    className: "bx-card tap",
     style: {
-      "--i": i,
-      cursor: "default"
+      "--i": i
+    },
+    onClick: () => {
+      setBrandSel(n);
+      setTab("brands");
     }
   }, React.createElement("div", {
     className: "bx-card-glow"
@@ -32171,7 +32178,10 @@ function BiblesPage({
     className: "bx-card-name"
   }, n), React.createElement("div", {
     className: "bx-card-meta"
-  }, "Brand made by us, on the Brands page"))))), rows.map((r, i) => {
+  }, "Brand made by us, tap to open")), React.createElement(ChevronRight, {
+    size: 16,
+    className: "bx-chev"
+  })))), rows.map((r, i) => {
     const who = r.model || r.name;
     const fill = bibleFill(r);
     const pct = fill ? Math.round(fill.done / fill.total * 100) : null;
@@ -34719,10 +34729,11 @@ function BrandProfileView({
 }
 function BrandsPage({
   igGraphStats,
-  igGraphMedia
+  igGraphMedia,
+  initialModel
 }) {
   const [list, setList] = useState(null);
-  const [sel, setSel] = useState("");
+  const [sel, setSel] = useState(initialModel || "");
   const [prof, setProf] = useState(undefined);
   const [busy, setBusy] = useState("");
   const [err, setErr] = useState("");
@@ -39340,7 +39351,7 @@ function App() {
 }
 ReactDOM.createRoot(document.getElementById("root")).render(React.createElement(App));
 </script>
-<script type="text/babel" id="zion-version">1upyerh</script>
+<script type="text/babel" id="zion-version">1c5mnb6</script>
 <script>
 (function () {
   var last = 0;
