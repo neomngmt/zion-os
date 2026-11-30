@@ -266,9 +266,18 @@ function neoLivePatience(low) {
         type: "realtime",
         audio: {
           input: {
-            turn_detection: {
-              type: "semantic_vad",
-              eagerness: low ? "low" : "high",
+            turn_detection: low ? {
+              type: "server_vad",
+              threshold: 0.8,
+              prefix_padding_ms: 300,
+              silence_duration_ms: 1400,
+              create_response: true,
+              interrupt_response: true
+            } : {
+              type: "server_vad",
+              threshold: 0.8,
+              prefix_padding_ms: 300,
+              silence_duration_ms: 650,
               create_response: true,
               interrupt_response: true
             }
@@ -323,10 +332,15 @@ function neoReportMode(on, reportId) {
         audio: {
           input: {
             turn_detection: {
-              type: "semantic_vad",
-              eagerness: on ? "low" : "high",
+              type: "server_vad",
+              threshold: 0.8,
+              prefix_padding_ms: 300,
+              silence_duration_ms: on ? 1400 : 650,
               create_response: !on,
               interrupt_response: true
+            },
+            noise_reduction: {
+              type: "near_field"
             },
             transcription: on ? {
               model: "gpt-4o-mini-transcribe"
@@ -38888,7 +38902,7 @@ function App() {
 }
 ReactDOM.createRoot(document.getElementById("root")).render(React.createElement(App));
 </script>
-<script type="text/babel" id="zion-version">o3oaw6</script>
+<script type="text/babel" id="zion-version">13n99jr</script>
 <script>
 (function () {
   var last = 0;

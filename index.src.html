@@ -176,7 +176,7 @@ function neoLiveMute(on) {
 function neoLivePatience(low) {
   const c = neoLive.c;
   if (!c || !c.dc || c.dc.readyState !== "open") return;
-  try { c.dc.send(JSON.stringify({ type: "session.update", session: { type: "realtime", audio: { input: { turn_detection: { type: "semantic_vad", eagerness: low ? "low" : "high", create_response: true, interrupt_response: true } } } } })); } catch (e) {}
+  try { c.dc.send(JSON.stringify({ type: "session.update", session: { type: "realtime", audio: { input: { turn_detection: low ? { type: "server_vad", threshold: 0.8, prefix_padding_ms: 300, silence_duration_ms: 1400, create_response: true, interrupt_response: true } : { type: "server_vad", threshold: 0.8, prefix_padding_ms: 300, silence_duration_ms: 650, create_response: true, interrupt_response: true } } } } })); } catch (e) {}
 }
 // Weekly report mode inside the live call. The realtime model stops answering on its own (create_response off,
 // patient turn taking, speech to text on); every finished thing the Boss says goes to weekly-report "turn",
@@ -196,7 +196,9 @@ function neoReportMode(on, reportId) {
   c.report = on ? { id: reportId, buf: [], timer: null, busy: false } : null;
   try {
     c.dc.send(JSON.stringify({ type: "session.update", session: { type: "realtime", audio: { input: {
-      turn_detection: { type: "semantic_vad", eagerness: on ? "low" : "high", create_response: !on, interrupt_response: true },
+      // high threshold: background noise must not count as him talking; in report mode he pauses a lot, so a longer silence ends his turn
+      turn_detection: { type: "server_vad", threshold: 0.8, prefix_padding_ms: 300, silence_duration_ms: on ? 1400 : 650, create_response: !on, interrupt_response: true },
+      noise_reduction: { type: "near_field" },
       transcription: on ? { model: "gpt-4o-mini-transcribe" } : null,
     } } } }));
   } catch (e) {}
