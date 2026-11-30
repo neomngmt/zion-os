@@ -35922,7 +35922,26 @@ function ChatStyleField({
       ...st,
       plain: e.target.checked
     })
-  }), " She writes without háčky and čárky"), React.createElement("textarea", {
+  }), " She writes without háčky and čárky"), React.createElement("label", {
+    style: {
+      display: "flex",
+      alignItems: "center",
+      gap: 8,
+      marginTop: 6,
+      fontSize: 13,
+      color: "#c9d3ce",
+      textTransform: "none",
+      letterSpacing: 0,
+      fontFamily: "inherit"
+    }
+  }, React.createElement("input", {
+    type: "checkbox",
+    checked: !!st.nocomma,
+    onChange: e => setSt({
+      ...st,
+      nocomma: e.target.checked
+    })
+  }), " She writes without commas"), React.createElement("textarea", {
     value: st.samples,
     onChange: e => setSt({
       ...st,
@@ -39803,7 +39822,7 @@ function App() {
 }
 ReactDOM.createRoot(document.getElementById("root")).render(React.createElement(App));
 </script>
-<script type="text/babel" id="zion-version">v2ubr4</script>
+<script type="text/babel" id="zion-version">3d7t0a</script>
 <script>
 (function () {
   var last = 0;

@@ -20861,6 +20861,9 @@ function ChatStyleField({ model }) {
       <label style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 10, fontSize: 13, color: "#c9d3ce", textTransform: "none", letterSpacing: 0, fontFamily: "inherit" }}>
         <input type="checkbox" checked={!!st.plain} onChange={(e) => setSt({ ...st, plain: e.target.checked })} /> She writes without háčky and čárky
       </label>
+      <label style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 6, fontSize: 13, color: "#c9d3ce", textTransform: "none", letterSpacing: 0, fontFamily: "inherit" }}>
+        <input type="checkbox" checked={!!st.nocomma} onChange={(e) => setSt({ ...st, nocomma: e.target.checked })} /> She writes without commas
+      </label>
       <textarea value={st.samples} onChange={(e) => setSt({ ...st, samples: e.target.value })} rows={5} placeholder="Paste her real chat messages or a mock conversation, so the translator copies how she writes" style={{ ...box, marginTop: 10, resize: "vertical", lineHeight: 1.5 }} />
       <div style={{ display: "flex", gap: 8, marginTop: 10, flexWrap: "wrap" }}>
         <button type="button" onClick={save} disabled={!!busy} style={{ padding: "9px 14px", borderRadius: 12, fontWeight: 600, fontSize: 13, color: "#06110b", background: "#39e673", border: "none", cursor: "pointer" }}>{busy === "save" ? "Saving..." : "Save style"}</button>
