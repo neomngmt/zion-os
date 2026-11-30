@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#07090a">
+<meta name="robots" content="noindex">
+<title>Brand | Zion</title>
+<link rel="icon" type="image/png" href="/favicon-v4-48.png">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  :root { --bg:#07090a; --text:#eef3f0; --muted:#8fa39a; --bp:#39e673; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { background:var(--bg); color:var(--text); font-family:Inter,-apple-system,sans-serif; padding:calc(18px + env(safe-area-inset-top)) 16px 48px; }
+  .wrap { max-width:960px; margin:0 auto; }
+  .hero { border-radius:24px; padding:26px 22px; background:linear-gradient(150deg, var(--bp), color-mix(in srgb, var(--bp) 70%, #000 30%)); }
+  .eb { font-family:'JetBrains Mono',monospace; font-size:10px; letter-spacing:.18em; text-transform:uppercase; opacity:.75; }
+  .head { font-size:clamp(40px,10vw,84px); font-weight:900; line-height:.9; text-transform:uppercase; margin:10px 0; }
+  .tag { font-size:15px; font-weight:600; max-width:640px; }
+  .dis { margin-top:16px; background:rgba(0,0,0,.18); border-radius:14px; padding:12px 14px; font-size:13px; line-height:1.45; }
+  .h { font-family:'JetBrains Mono',monospace; font-size:10px; letter-spacing:.18em; text-transform:uppercase; color:#7f8f87; margin:22px 0 10px; }
+  .card { border-radius:16px; padding:16px; background:rgba(255,255,255,.04); border:1px solid rgba(255,255,255,.08); font-size:14px; line-height:1.55; }
+  .card h5 { font-family:'JetBrains Mono',monospace; font-size:10px; letter-spacing:.14em; text-transform:uppercase; color:var(--bp); margin-bottom:6px; }
+  .g2 { display:grid; grid-template-columns:1fr 1fr; gap:12px; } @media (max-width:700px){ .g2 { grid-template-columns:1fr; } }
+  ul { list-style:none; display:grid; gap:6px; } li { padding-left:16px; position:relative; } li::before { content:""; position:absolute; left:0; top:8px; width:7px; height:7px; border-radius:50%; background:var(--bp); }
+  .rule { display:grid; grid-template-columns:32px 1fr; gap:10px; align-items:center; font-weight:650; font-size:15px; }
+  .rule b { width:30px; height:30px; border-radius:50%; background:var(--bp); color:#111; display:flex; align-items:center; justify-content:center; font-size:13px; }
+  .sw { display:grid; grid-template-columns:repeat(auto-fill,minmax(110px,1fr)); gap:8px; }
+  .sw div { height:64px; border-radius:12px; padding:8px; display:flex; flex-direction:column; justify-content:flex-end; font-size:11px; font-weight:700; border:1px solid rgba(255,255,255,.1); }
+  .v { padding:14px 0; border-top:1px solid rgba(255,255,255,.08); } .v:first-child { border-top:none; }
+  .v h4 { font-size:17px; text-transform:uppercase; } .kv { font-size:13px; color:#cdd7d1; margin-top:6px; } .kv i { font-style:normal; color:#7f8f87; font-size:11px; text-transform:uppercase; letter-spacing:.1em; }
+  .err { color:var(--muted); text-align:center; margin-top:60px; }
+</style>
+</head>
+<body>
+<div class="wrap" id="app"><div class="err">…</div></div>
+<script>
+const esc = (s) => String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const list = (a) => (a || []).length ? `<ul>${a.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : "";
+const light = (hex) => { const h = String(hex || "").replace("#", ""); if (h.length < 6) return true; return (parseInt(h.slice(0, 2), 16) * 299 + parseInt(h.slice(2, 4), 16) * 587 + parseInt(h.slice(4, 6), 16) * 114) / 1000 > 140; };
+(async () => {
+  const k = new URLSearchParams(location.search).get("k") || "";
+  const app = document.getElementById("app");
+  try {
+    const r = await fetch("https://kvwwjyvkoiqsvpyzbcmn.supabase.co/functions/v1/brand-profile", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "view", k }) });
+    const j = await r.json(); if (!r.ok || j.error) throw new Error(j.error);
+    const d = j.profile.data || {}, who = d.who || {}, look = d.look || {}, pal = look.palette || [];
+    const accent = (pal.find((p) => !["#141214", "#000000"].includes(String(p.hex).toUpperCase())) || pal[0] || {}).hex || "#39e673";
+    document.documentElement.style.setProperty("--bp", accent);
+    document.title = `${j.model} brand | Zion`;
+    app.innerHTML = `
+      <div class="hero" style="color:${light(accent) ? "#111" : "#fff"}"><div class="eb">${esc(j.model)} · brand</div><div class="head">${esc(d.headline || j.model)}</div>${d.tagline ? `<div class="tag">${esc(d.tagline)}</div>` : ""}${who.disruptive ? `<div class="dis">⚡ ${esc(who.disruptive)}</div>` : ""}</div>
+      ${(d.rules || []).length ? `<div class="h">Rules for every video</div><div class="card" style="display:grid;gap:8px">${d.rules.map((x, i) => `<div class="rule"><b>${i + 1}</b><span>${esc(x)}</span></div>`).join("")}</div>` : ""}
+      <div class="h">Who she is</div><div class="g2"><div class="card"><h5>Who she is</h5>${esc(who.summary)}${(who.personality || []).length ? `<div style="margin-top:8px;color:#aebbb4">${who.personality.map(esc).join(" · ")}</div>` : ""}</div><div class="card"><h5>Audience</h5>${esc(d.audience)}${d.voice ? `<h5 style="margin-top:10px">Voice</h5>${esc(d.voice)}` : ""}</div></div>
+      ${pal.length ? `<div class="h">Colours</div><div class="sw">${pal.map((p) => `<div style="background:${esc(p.hex)};color:${light(p.hex) ? "#111" : "#fff"}">${esc(p.name)}<span style="font-weight:500;opacity:.8">${esc(p.hex)}</span></div>`).join("")}</div>` : ""}
+      <div class="g2" style="margin-top:12px">${look.outfit || (look.repeated || []).length ? `<div class="card"><h5>In every video</h5>${list(look.repeated)}${look.outfit ? `<div style="margin-top:8px">${esc(look.outfit)}</div>` : ""}</div>` : ""}${(look.places || []).length ? `<div class="card"><h5>Where she films</h5>${list(look.places)}</div>` : ""}</div>
+      ${(d.verticals || []).length ? `<div class="h">Series</div><div class="card">${d.verticals.map((v, i) => `<div class="v"><h4>${i + 1}. ${esc(v.name)}</h4>${["frame", "always", "changes", "spice"].filter((x) => v[x]).map((x) => `<div class="kv"><i>${x}</i> ${esc(v[x])}</div>`).join("")}${list(v.ideas)}</div>`).join("")}</div>` : ""}
+      <div class="g2" style="margin-top:12px">${(d.never || []).length ? `<div class="card"><h5 style="color:#ff8a7a">Never on camera</h5>${list(d.never)}</div>` : ""}${(d.sells || []).length ? `<div class="card"><h5>What sells</h5>${list(d.sells)}</div>` : ""}</div>
+      <div class="g2" style="margin-top:12px">${(d.audit || []).length ? `<div class="card"><h5>Audit</h5>${list(d.audit)}</div>` : ""}${(d.profile_plan || []).length ? `<div class="card"><h5>Instagram profile</h5>${list(d.profile_plan)}</div>` : ""}</div>
+      ${look.name_field || look.bio ? `<div class="h">Profile text</div><div class="card"><b>${esc(look.name_field)}</b><div style="white-space:pre-line;margin-top:4px">${esc(look.bio)}</div></div>` : ""}`;
+  } catch (e) { app.innerHTML = `<div class="err">${esc(e.message || "This link does not work.")}</div>`; }
+})();
+</script>
+</body>
+</html>

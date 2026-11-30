@@ -34031,6 +34031,9 @@ function BrandProfileView({
           n.look.repeated = (n.look.repeated || []).map(x => x.trim()).filter(Boolean);
           n.look.places = (n.look.places || []).map(x => x.trim()).filter(Boolean);
         }
+        ["rules", "audit", "profile_plan"].forEach(k => {
+          n[k] = (n[k] || []).map(x => x.trim()).filter(Boolean);
+        });
         n.verticals = (n.verticals || []).map(v => ({
           ...v,
           ideas: (v.ideas || []).map(x => x.trim()).filter(Boolean)
@@ -34122,7 +34125,7 @@ function BrandProfileView({
       style: {
         marginTop: 12
       }
-    }, L("Never on camera", ["never"], 5), L("What sells", ["sells"], 4)));
+    }, L("Rules for every video", ["rules"], 6), L("Never on camera", ["never"], 5), L("What sells", ["sells"], 4), L("Audit", ["audit"], 5), L("Instagram profile", ["profile_plan"], 5)));
   }
   if (!profile) return null;
   const who = d.who || {},
@@ -34169,7 +34172,48 @@ function BrandProfileView({
       fontSize: 20,
       lineHeight: 1
     }
-  }, "⚡"), React.createElement("div", null, React.createElement("b", null, "The thing they remember"), who.disruptive))), React.createElement("div", {
+  }, "⚡"), React.createElement("div", null, React.createElement("b", null, "The thing they remember"), who.disruptive))), (d.rules || []).length > 0 && React.createElement("div", {
+    className: "bp-sec"
+  }, React.createElement("div", {
+    className: "bp-h"
+  }, "Rules for every video"), React.createElement("div", {
+    className: "bp-card",
+    style: {
+      background: "rgba(0,0,0,.35)"
+    }
+  }, React.createElement("div", {
+    style: {
+      display: "grid",
+      gap: 8
+    }
+  }, d.rules.map((r, i) => React.createElement("div", {
+    key: i,
+    style: {
+      display: "grid",
+      gridTemplateColumns: "34px 1fr",
+      gap: 10,
+      alignItems: "center"
+    }
+  }, React.createElement("span", {
+    style: {
+      width: 30,
+      height: 30,
+      borderRadius: "50%",
+      background: "var(--bp)",
+      color: light ? "#111" : "#fff",
+      fontWeight: 800,
+      display: "flex",
+      alignItems: "center",
+      justifyContent: "center",
+      fontSize: 13
+    }
+  }, i + 1), React.createElement("span", {
+    style: {
+      fontSize: 15,
+      fontWeight: 650,
+      color: "#fff"
+    }
+  }, r)))))), React.createElement("div", {
     className: "bp-sec bp-grid2"
   }, React.createElement("div", {
     className: "bp-card"
@@ -34264,7 +34308,7 @@ function BrandProfileView({
       color: "#cdd7d1",
       marginTop: 4
     }
-  }, look.bio))))), React.createElement("div", {
+  }, look.bio))))), (d.verticals || []).length > 0 && React.createElement("div", {
     className: "bp-sec"
   }, React.createElement("div", {
     className: "bp-h"
@@ -34329,6 +34373,20 @@ function BrandProfileView({
   }, React.createElement("h5", null, "What sells"), React.createElement("ul", {
     className: "bp-list"
   }, (d.sells || []).map((x, i) => React.createElement("li", {
+    key: i
+  }, x))))), ((d.audit || []).length > 0 || (d.profile_plan || []).length > 0) && React.createElement("div", {
+    className: "bp-sec bp-grid2"
+  }, (d.audit || []).length > 0 && React.createElement("div", {
+    className: "bp-card"
+  }, React.createElement("h5", null, "Audit"), React.createElement("ul", {
+    className: "bp-list"
+  }, d.audit.map((x, i) => React.createElement("li", {
+    key: i
+  }, x)))), (d.profile_plan || []).length > 0 && React.createElement("div", {
+    className: "bp-card"
+  }, React.createElement("h5", null, "Instagram profile"), React.createElement("ul", {
+    className: "bp-list"
+  }, d.profile_plan.map((x, i) => React.createElement("li", {
     key: i
   }, x))))), React.createElement(BrandAccounts, {
     model: model,
@@ -34453,9 +34511,29 @@ function BrandsPage({
     igGraphMedia: igGraphMedia
   }), React.createElement("div", {
     style: {
-      marginTop: 18
+      marginTop: 18,
+      display: "flex",
+      gap: 8,
+      flexWrap: "wrap"
     }
   }, React.createElement("button", {
+    className: "bp-btn pri",
+    onClick: async () => {
+      try {
+        const j = await brandFn({
+          action: "share",
+          model: sel
+        });
+        const url = `https://zionbyneo.com/brand/?k=${j.key}`;
+        if (navigator.share) navigator.share({
+          title: `${sel} brand`,
+          url
+        }).catch(() => clCopy(url));else clCopy(url);
+      } catch (e) {
+        setErr(e.message);
+      }
+    }
+  }, "Share link (social media)"), React.createElement("button", {
     className: "bp-btn",
     disabled: !!busy,
     onClick: generate
@@ -38940,7 +39018,7 @@ function App() {
 }
 ReactDOM.createRoot(document.getElementById("root")).render(React.createElement(App));
 </script>
-<script type="text/babel" id="zion-version">1tx7720</script>
+<script type="text/babel" id="zion-version">mkba9f</script>
 <script>
 (function () {
   var last = 0;

@@ -19977,7 +19977,7 @@ function BrandProfileView({ model, profile, editable, onSaved, igGraphStats, igG
       <div className="bp-wrap">
         <div style={{ display: "flex", gap: 8, justifyContent: "flex-end", position: "sticky", top: 8, zIndex: 5 }}>
           <button className="bp-btn" onClick={() => setEdit(null)} disabled={!!busy}>Cancel</button>
-          <button className="bp-btn pri" onClick={() => { const n = JSON.parse(JSON.stringify(edit)); ["never", "sells"].forEach((k) => { n[k] = (n[k] || []).map((x) => x.trim()).filter(Boolean); }); if (n.who) n.who.personality = (n.who.personality || []).map((x) => x.trim()).filter(Boolean); if (n.look) { n.look.repeated = (n.look.repeated || []).map((x) => x.trim()).filter(Boolean); n.look.places = (n.look.places || []).map((x) => x.trim()).filter(Boolean); } n.verticals = (n.verticals || []).map((v) => ({ ...v, ideas: (v.ideas || []).map((x) => x.trim()).filter(Boolean) })); save(n); }} disabled={!!busy}>{busy ? "Saving..." : "Save"}</button>
+          <button className="bp-btn pri" onClick={() => { const n = JSON.parse(JSON.stringify(edit)); ["never", "sells"].forEach((k) => { n[k] = (n[k] || []).map((x) => x.trim()).filter(Boolean); }); if (n.who) n.who.personality = (n.who.personality || []).map((x) => x.trim()).filter(Boolean); if (n.look) { n.look.repeated = (n.look.repeated || []).map((x) => x.trim()).filter(Boolean); n.look.places = (n.look.places || []).map((x) => x.trim()).filter(Boolean); } ["rules", "audit", "profile_plan"].forEach((k) => { n[k] = (n[k] || []).map((x) => x.trim()).filter(Boolean); }); n.verticals = (n.verticals || []).map((v) => ({ ...v, ideas: (v.ideas || []).map((x) => x.trim()).filter(Boolean) })); save(n); }} disabled={!!busy}>{busy ? "Saving..." : "Save"}</button>
         </div>
         {err && <div style={{ color: "#ff8a7a", fontSize: 13, marginTop: 8 }}>{err}</div>}
         <div className="bp-card" style={{ marginTop: 12 }}>
@@ -20004,7 +20004,7 @@ function BrandProfileView({ model, profile, editable, onSaved, igGraphStats, igG
           </div>
         ))}
         <button className="bp-btn" style={{ marginTop: 12 }} onClick={() => setE(["verticals"], [...(edit.verticals || []), { name: "New series", styles: [], frame: "", always: "", changes: "", spice: "", ideas: [] }])}>+ Add a series</button>
-        <div className="bp-card" style={{ marginTop: 12 }}>{L("Never on camera", ["never"], 5)}{L("What sells", ["sells"], 4)}</div>
+        <div className="bp-card" style={{ marginTop: 12 }}>{L("Rules for every video", ["rules"], 6)}{L("Never on camera", ["never"], 5)}{L("What sells", ["sells"], 4)}{L("Audit", ["audit"], 5)}{L("Instagram profile", ["profile_plan"], 5)}</div>
       </div>
     );
   }
@@ -20025,6 +20025,19 @@ function BrandProfileView({ model, profile, editable, onSaved, igGraphStats, igG
         {d.tagline && <div className="bp-tag">{d.tagline}</div>}
         {who.disruptive && <div className="bp-dis"><span style={{ fontSize: 20, lineHeight: 1 }}>⚡</span><div><b>The thing they remember</b>{who.disruptive}</div></div>}
       </div>
+
+      {(d.rules || []).length > 0 && (
+        <div className="bp-sec">
+          <div className="bp-h">Rules for every video</div>
+          <div className="bp-card" style={{ background: "rgba(0,0,0,.35)" }}>
+            <div style={{ display: "grid", gap: 8 }}>{d.rules.map((r, i) => (
+              <div key={i} style={{ display: "grid", gridTemplateColumns: "34px 1fr", gap: 10, alignItems: "center" }}>
+                <span style={{ width: 30, height: 30, borderRadius: "50%", background: "var(--bp)", color: light ? "#111" : "#fff", fontWeight: 800, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 13 }}>{i + 1}</span>
+                <span style={{ fontSize: 15, fontWeight: 650, color: "#fff" }}>{r}</span>
+              </div>))}</div>
+          </div>
+        </div>
+      )}
 
       <div className="bp-sec bp-grid2">
         <div className="bp-card">
@@ -20062,7 +20075,7 @@ function BrandProfileView({ model, profile, editable, onSaved, igGraphStats, igG
         </div>
       </div>
 
-      <div className="bp-sec">
+      {(d.verticals || []).length > 0 && <div className="bp-sec">
         <div className="bp-h">Her {(d.verticals || []).length} series</div>
         <div className="bp-card">
           {(d.verticals || []).map((v, i) => (
@@ -20082,12 +20095,19 @@ function BrandProfileView({ model, profile, editable, onSaved, igGraphStats, igG
             </div>
           ))}
         </div>
-      </div>
+      </div>}
 
       <div className="bp-sec bp-grid2">
         <div className="bp-card"><h5 style={{ color: "#ff8a7a" }}>Never on camera</h5><ul className="bp-list bp-never">{(d.never || []).map((x, i) => <li key={i}>{x}</li>)}</ul></div>
         <div className="bp-card"><h5>What sells</h5><ul className="bp-list">{(d.sells || []).map((x, i) => <li key={i}>{x}</li>)}</ul></div>
       </div>
+
+      {((d.audit || []).length > 0 || (d.profile_plan || []).length > 0) && (
+        <div className="bp-sec bp-grid2">
+          {(d.audit || []).length > 0 && <div className="bp-card"><h5>Audit</h5><ul className="bp-list">{d.audit.map((x, i) => <li key={i}>{x}</li>)}</ul></div>}
+          {(d.profile_plan || []).length > 0 && <div className="bp-card"><h5>Instagram profile</h5><ul className="bp-list">{d.profile_plan.map((x, i) => <li key={i}>{x}</li>)}</ul></div>}
+        </div>
+      )}
 
       <BrandAccounts model={model} igGraphStats={igGraphStats} igGraphMedia={igGraphMedia} />
     </div>
@@ -20148,7 +20168,10 @@ function BrandsPage({ igGraphStats, igGraphMedia }) {
           {sel && prof && (
             <>
               <BrandProfileView model={sel} profile={prof} editable onSaved={() => { loadProf(sel); loadList(); }} igGraphStats={igGraphStats} igGraphMedia={igGraphMedia} />
-              <div style={{ marginTop: 18 }}><button className="bp-btn" disabled={!!busy} onClick={generate}>{busy ? "Writing, about 30 seconds..." : "Rewrite with AI"}</button></div>
+              <div style={{ marginTop: 18, display: "flex", gap: 8, flexWrap: "wrap" }}>
+                <button className="bp-btn pri" onClick={async () => { try { const j = await brandFn({ action: "share", model: sel }); const url = `https://zionbyneo.com/brand/?k=${j.key}`; if (navigator.share) navigator.share({ title: `${sel} brand`, url }).catch(() => clCopy(url)); else clCopy(url); } catch (e) { setErr(e.message); } }}>Share link (social media)</button>
+                <button className="bp-btn" disabled={!!busy} onClick={generate}>{busy ? "Writing, about 30 seconds..." : "Rewrite with AI"}</button>
+              </div>
             </>
           )}
         </>
