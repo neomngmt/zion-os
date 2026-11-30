@@ -1624,6 +1624,8 @@ const fontImport = `
 .bibles-err { color: #ff8a8a; } .bibles-err button { margin-left: auto; color: #39e673; background: none; border: none; cursor: pointer; }
 .bx-stats { display: grid; grid-template-columns: 1fr 1fr 0.8fr; gap: 12px; margin-bottom: 18px; }
 @media (max-width: 720px) { .bx-stats { grid-template-columns: 1fr 1fr; } .bx-stat.link { grid-column: 1 / -1; } }
+.bx-stats.bx-stats4 { grid-template-columns: 1fr 1fr 1fr 0.8fr; }
+@media (max-width: 900px) { .bx-stats.bx-stats4 { grid-template-columns: 1fr 1fr; } .bx-stats.bx-stats4 .bx-stat.link { grid-column: auto; } }
 .bx-stat { position: relative; overflow: hidden; text-align: left; padding: 16px 18px; border-radius: 18px; cursor: pointer; color: inherit;
   border: 1px solid var(--line, rgba(57,230,115,0.14)); background: linear-gradient(160deg, rgba(57,230,115,0.06), rgba(255,255,255,0.01) 60%), var(--surface, #0e1310);
   transition: transform .25s cubic-bezier(.2,.8,.2,1), border-color .25s, box-shadow .25s; animation: bxUp .5s cubic-bezier(.2,.8,.2,1) both; }
@@ -31445,6 +31447,72 @@ function CreatorMoney({
     className: "fs-10 c-faint font-mono mt-2"
   }, "Revenue credited to each chatter, last 30 days."))));
 }
+function CreatorOnboardingCard() {
+  const [ob, setOb] = useState(null);
+  const [openList, setOpenList] = useState(true);
+  useEffect(() => {
+    onboardingFn({
+      action: "mine"
+    }).then(j => setOb(j.onboarding || null)).catch(() => {});
+  }, []);
+  if (!ob || !ob.items || !ob.items.length) return null;
+  const cs = ob.lang === "cs";
+  const pct = Math.round(ob.done / Math.max(1, ob.total) * 100);
+  const next = ob.items.find(i => !i.ok);
+  const fmt = iso => new Date(iso).toLocaleDateString(cs ? "cs-CZ" : "en-GB", {
+    day: "numeric",
+    month: cs ? "numeric" : "short"
+  });
+  return React.createElement("div", {
+    className: "cob mb-6"
+  }, React.createElement("style", null, `
+.cob{ border-radius:20px; padding:18px; background:linear-gradient(160deg, rgba(57,230,115,.09), rgba(57,230,115,.02) 60%), #0c120f; border:1px solid rgba(57,230,115,.22); }
+.cob-top{ display:flex; align-items:center; gap:14px; }
+.cob-ring{ --p:0; width:64px; height:64px; flex-shrink:0; border-radius:50%; background:conic-gradient(#39e673 calc(var(--p)*1%), rgba(255,255,255,.08) 0); display:flex; align-items:center; justify-content:center; }
+.cob-ring > div{ width:52px; height:52px; border-radius:50%; background:#0c120f; display:flex; align-items:center; justify-content:center; font-weight:900; font-size:16px; color:#fff; font-variant-numeric:tabular-nums; }
+.cob-eb{ font-family:'JetBrains Mono',monospace; font-size:10px; letter-spacing:.16em; text-transform:uppercase; color:#39e673; }
+.cob-title{ font-size:18px; font-weight:800; color:#fff; margin-top:3px; }
+.cob-sub{ font-size:13px; color:#9fb1a8; margin-top:2px; }
+.cob-list{ display:grid; gap:6px; margin-top:14px; }
+.cob-it{ display:grid; grid-template-columns:22px 1fr auto; gap:10px; align-items:center; font-size:14px; color:#dfe8e3; padding:7px 0; border-top:1px solid rgba(255,255,255,.06); }
+.cob-it:first-child{ border-top:none; }
+.cob-it.ok{ color:#8fa39a; }
+.cob-dot{ width:20px; height:20px; border-radius:7px; border:2px solid rgba(255,255,255,.22); display:flex; align-items:center; justify-content:center; color:#06110b; }
+.cob-it.ok .cob-dot{ background:#39e673; border-color:#39e673; }
+.cob-due{ font-family:'JetBrains Mono',monospace; font-size:10px; color:#8fa39a; }
+.cob-tog{ margin-top:10px; background:none; border:none; color:#39e673; font-size:13px; font-weight:700; cursor:pointer; padding:0; }
+`), React.createElement("div", {
+    className: "cob-top"
+  }, React.createElement("div", {
+    className: "cob-ring",
+    style: {
+      "--p": pct
+    }
+  }, React.createElement("div", null, pct, "%")), React.createElement("div", {
+    className: "min-w-0"
+  }, React.createElement("div", {
+    className: "cob-eb"
+  }, cs ? "Start spolupráce" : "Getting started"), React.createElement("div", {
+    className: "cob-title"
+  }, cs ? `Hotovo ${ob.done} z ${ob.total}` : `${ob.done} of ${ob.total} done`), next && React.createElement("div", {
+    className: "cob-sub"
+  }, cs ? "Další krok: " : "Next: ", next.text))), openList && React.createElement("div", {
+    className: "cob-list"
+  }, ob.items.map(it => React.createElement("div", {
+    key: it.id,
+    className: `cob-it${it.ok ? " ok" : ""}`
+  }, React.createElement("span", {
+    className: "cob-dot"
+  }, it.ok && React.createElement(Check, {
+    size: 13,
+    strokeWidth: 3
+  })), React.createElement("span", null, it.text), React.createElement("span", {
+    className: "cob-due"
+  }, !it.ok && it.due_at ? fmt(it.due_at) : "")))), React.createElement("button", {
+    className: "cob-tog",
+    onClick: () => setOpenList(!openList)
+  }, openList ? cs ? "Skrýt seznam" : "Hide the list" : cs ? "Ukázat celý seznam" : "Show the whole list"));
+}
 function CreatorDashboard({
   onOpenIg,
   stats,
@@ -31578,7 +31646,7 @@ function CreatorDashboard({
   if (!latest) {
     return React.createElement("div", {
       className: "creator-glow-scope"
-    }, React.createElement(CreatorMoney, {
+    }, React.createElement(CreatorOnboardingCard, null), React.createElement(CreatorMoney, {
       model: restrictModel,
       record: modelRecord,
       rows: inflowwDailyStats
@@ -31594,7 +31662,7 @@ function CreatorDashboard({
   }
   return React.createElement("div", {
     className: "creator-glow-scope"
-  }, React.createElement(CreatorMoney, {
+  }, React.createElement(CreatorOnboardingCard, null), React.createElement(CreatorMoney, {
     model: restrictModel,
     record: modelRecord,
     rows: inflowwDailyStats
@@ -31989,9 +32057,11 @@ function BibleDrawer({
   }, row.content)))), document.body);
 }
 function BiblesPage({
-  models
+  models,
+  brandsEl,
+  initialTab
 }) {
-  const [tab, setTab] = useState("brand");
+  const [tab, setTab] = useState(initialTab || "brand");
   const [data, setData] = useState(null);
   const [err, setErr] = useState("");
   const [open, setOpen] = useState(null);
@@ -32019,14 +32089,15 @@ function BiblesPage({
       setTimeout(() => setCopied(""), 1500);
     } catch (e) {}
   };
-  const link = tab === "brand" ? BRAND_BIBLE_URL : CREATOR_BIBLE_URL;
+  const link = tab === "creator" ? CREATOR_BIBLE_URL : BRAND_BIBLE_URL;
   const total = (models || []).length;
-  const stat = k => filledFor(k).size;
+  const madeHere = made.filter(n => (models || []).some(m => m.name === n));
+  const stat = k => k === "brands" ? madeHere.length : filledFor(k).size;
   return React.createElement("div", {
     className: "bx anim-card-in"
   }, React.createElement("div", {
-    className: "bx-stats"
-  }, [["brand", "Brand Bibles", "Branding questionnaire"], ["creator", "Creator Bibles", "Persona for chatting"]].map(([k, label, sub]) => React.createElement("button", {
+    className: "bx-stats bx-stats4"
+  }, [["brand", "Brand Bibles", "Branding questionnaire"], ["creator", "Creator Bibles", "Persona for chatting"], ["brands", "Brands", "Brand page for the team"]].map(([k, label, sub]) => React.createElement("button", {
     key: k,
     className: `bx-stat tap ${tab === k ? "on" : ""}`,
     onClick: () => {
@@ -32048,11 +32119,11 @@ function BiblesPage({
     onClick: () => copy("link", link)
   }, React.createElement("div", {
     className: "bx-stat-top"
-  }, React.createElement("span", null, "Send to a model"), React.createElement("em", null, tab === "brand" ? "Brand Bible" : "Creator Bible", " link")), React.createElement("div", {
+  }, React.createElement("span", null, "Send to a model"), React.createElement("em", null, tab === "creator" ? "Creator Bible" : "Brand Bible", " link")), React.createElement("div", {
     className: "bx-link-row"
   }, React.createElement(Link2, {
     size: 16
-  }), " ", copied === "link" ? "Copied ✓" : "Copy link"))), err && React.createElement("div", {
+  }), " ", copied === "link" ? "Copied ✓" : "Copy link"))), tab === "brands" ? brandsEl : React.createElement(React.Fragment, null, err && React.createElement("div", {
     className: "bibles-err"
   }, err, " ", React.createElement("button", {
     className: "tap",
@@ -32140,7 +32211,7 @@ function BiblesPage({
     row: open,
     kind: tab,
     onClose: () => setOpen(null)
-  }));
+  })));
 }
 function OnboardingScreen({
   name,
@@ -35313,10 +35384,6 @@ const NAV_ADMIN = [{
   id: "bibles",
   label: "Bibles",
   icon: FileText
-}, {
-  id: "brands",
-  label: "Brands",
-  icon: Gem
 }, {
   id: "whatsnew",
   label: "OF News",
@@ -39230,12 +39297,15 @@ function App() {
   }), currentView === "customs" && !isAdmin && React.createElement(CustomsCreatorPage, {
     model: restrictModel,
     record: models.find(mm => mm.name === restrictModel)
-  }), currentView === "reelsorter" && isAdmin && React.createElement(ReelSorterPage, null), currentView === "titlegen" && isAdmin && React.createElement(TitleGeneratorPage, null), currentView === "acquisition" && isAdmin && React.createElement(AcquisitionPage, null), currentView === "knowledge" && isAdmin && React.createElement(KnowledgePage, null), currentView === "bibles" && isAdmin && React.createElement(BiblesPage, {
-    models: agencyModels
-  }), currentView === "checklists" && isAdmin && React.createElement(ChecklistsPage, null), currentView === "brands" && isAdmin && React.createElement(BrandsPage, {
-    igGraphStats: (igGraphStats || []).filter(a => agencyModels.some(m => m.name === a.model)),
-    igGraphMedia: igGraphMedia
-  }), currentView === "brands" && !isAdmin && React.createElement(MyBrandPage, {
+  }), currentView === "reelsorter" && isAdmin && React.createElement(ReelSorterPage, null), currentView === "titlegen" && isAdmin && React.createElement(TitleGeneratorPage, null), currentView === "acquisition" && isAdmin && React.createElement(AcquisitionPage, null), currentView === "knowledge" && isAdmin && React.createElement(KnowledgePage, null), (currentView === "bibles" || currentView === "brands") && isAdmin && React.createElement(BiblesPage, {
+    key: currentView,
+    initialTab: currentView === "brands" ? "brands" : "brand",
+    models: agencyModels,
+    brandsEl: React.createElement(BrandsPage, {
+      igGraphStats: (igGraphStats || []).filter(a => agencyModels.some(m => m.name === a.model)),
+      igGraphMedia: igGraphMedia
+    })
+  }), currentView === "checklists" && isAdmin && React.createElement(ChecklistsPage, null), currentView === "brands" && !isAdmin && React.createElement(MyBrandPage, {
     model: restrictModel,
     igGraphStats: igGraphStats,
     igGraphMedia: igGraphMedia
@@ -39270,7 +39340,7 @@ function App() {
 }
 ReactDOM.createRoot(document.getElementById("root")).render(React.createElement(App));
 </script>
-<script type="text/babel" id="zion-version">e84s08</script>
+<script type="text/babel" id="zion-version">1b4isz4</script>
 <script>
 (function () {
   var last = 0;
