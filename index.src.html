@@ -11738,6 +11738,9 @@ const acqReplyUrl = (lead) => {
 const zionStandaloneIOS = () => { try { return !!window.navigator.standalone && /iPhone|iPad|iPod/.test(navigator.userAgent); } catch (e) { return false; } };
 const openExternal = (url) => {
   if (!url) return;
+  // Reddit links go straight into the Reddit app (reddit:///r/.../comments/...), Safari never opens
+  const rd = zionStandaloneIOS() && String(url).match(/^https?:\/\/(?:www\.|old\.|np\.|new\.|m\.)?reddit\.com(\/[^?#]*)?/i);
+  if (rd) { window.location.href = "reddit://" + (rd[1] || "/"); return; }
   if (zionStandaloneIOS() && /^https:\/\//.test(url)) { window.location.href = "x-safari-" + url; return; }
   window.open(url, "_blank", "noopener");
 };

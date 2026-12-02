@@ -21055,6 +21055,11 @@ const zionStandaloneIOS = () => {
 };
 const openExternal = url => {
   if (!url) return;
+  const rd = zionStandaloneIOS() && String(url).match(/^https?:\/\/(?:www\.|old\.|np\.|new\.|m\.)?reddit\.com(\/[^?#]*)?/i);
+  if (rd) {
+    window.location.href = "reddit://" + (rd[1] || "/");
+    return;
+  }
   if (zionStandaloneIOS() && /^https:\/\//.test(url)) {
     window.location.href = "x-safari-" + url;
     return;
@@ -39822,7 +39827,7 @@ function App() {
 }
 ReactDOM.createRoot(document.getElementById("root")).render(React.createElement(App));
 </script>
-<script type="text/babel" id="zion-version">3d7t0a</script>
+<script type="text/babel" id="zion-version">is02pj</script>
 <script>
 (function () {
   var last = 0;
